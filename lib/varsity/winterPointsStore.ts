@@ -182,6 +182,7 @@ export async function fetchWinterPeople(teamId: string | null): Promise<Record<s
       id: r.user_id,
       name: (r.name ?? "").trim() || "Teammate",
       cls: classOfTeamYear(profile.teamYear),
+      cox: profile.boatRole === "Coxswain",
     };
   }
   return out;

@@ -515,6 +515,8 @@ function ActivitySheet({ draft, id, onClose, onSave }: SheetProps & { id: string
     points: str(existing?.points),
     per: (existing?.per ?? "min") as WpPer,
     most: str(existing?.most),
+    over: existing?.over ?? "",
+    dayMost: str(existing?.dayMost),
     short: str(existing?.short),
     cday: str(existing?.cday),
     hr: existing?.hr ?? false,
@@ -540,6 +542,8 @@ function ActivitySheet({ draft, id, onClose, onSave }: SheetProps & { id: string
       points: pts,
       per: a.per,
       most: opt(a.most),
+      over: opt(a.most) && a.over ? a.over : null,
+      dayMost: opt(a.dayMost),
       short: opt(a.short),
       cday: opt(a.cday),
       hr: a.hr,
@@ -578,6 +582,20 @@ function ActivitySheet({ draft, id, onClose, onSave }: SheetProps & { id: string
           </RowFrame>
         </div>
         <FieldRow label="Most a week" value={a.most} onChange={(v) => setA({ ...a, most: v })} />
+        {opt(a.most) && (
+          <SelectRow
+            label="Then counts as"
+            value={a.over}
+            onChange={(v) => setA({ ...a, over: v })}
+            options={[
+              { value: "", label: "No points" },
+              ...draft.acts
+                .filter((x) => x.type === a.type && x.id !== existing?.id)
+                .map((x) => ({ value: x.id, label: x.name })),
+            ]}
+          />
+        )}
+        <FieldRow label="Most a day" value={a.dayMost} onChange={(v) => setA({ ...a, dayMost: v })} />
         <FieldRow label="Shortest" value={a.short} onChange={(v) => setA({ ...a, short: v })} unit="min" />
         <FieldRow label="Cardio that day" value={a.cday} onChange={(v) => setA({ ...a, cday: v })} />
         <ToggleRow label="Needs heart rate" on={a.hr} onChange={() => setA({ ...a, hr: !a.hr })} />
@@ -611,7 +629,8 @@ function LimitSheet({
     const out: Record<string, unknown> = { on: spec.noSwitch ? true : on };
     for (const [, f] of spec.fields) {
       const n = parseNum(vals[f]);
-      const good = n != null && !Number.isNaN(n) && (f === "drop" ? n >= 0 : f === "bonus" ? n >= 1 : n > 0);
+      const good =
+        n != null && !Number.isNaN(n) && (f === "drop" || f === "cox" ? n >= 0 : f === "bonus" ? n >= 1 : n > 0);
       if (!good) return setErr("Add a number");
       out[f] = f === "bonus" ? Math.round((n as number) * 100) / 100 : Math.round(n as number);
     }

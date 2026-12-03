@@ -22,6 +22,7 @@ import {
   activityDetail,
   activityRules,
   classOrder,
+  classCounted,
   classValue,
   eventPeople,
   fmtNum,
@@ -222,7 +223,7 @@ export default function WinterStandings() {
   } else {
     list = classes.length ? (
       classes
-        .map((x) => ({ ...x, v: classValue(P, sc, x.members, wk, cur) }))
+        .map((x) => ({ ...x, v: classValue(P, sc, x.members, wk, cur, people) }))
         .sort((a, b) => b.v - a.v)
         .map((x, i) => (
           <StandRow
@@ -271,15 +272,18 @@ export default function WinterStandings() {
   } else if (top?.k === "class") {
     const members = classes.find((x) => x.c === top.id)?.members ?? [];
     const cv = members.map((p) => ({ p, v: personValue(sc, p, wk, cur) })).sort((a, b) => b.v - a.v);
-    const drop = P.lim.classes.drop;
+    // A week's sheet: the ones who count, then the ones left out (the worst
+    // two, and a cox who didn't beat two rowers).
+    const counted = wk === "T" ? null : new Set(classCounted(P, sc, members, wk, people));
+    const out = counted ? cv.filter((x) => !counted.has(x.p)) : [];
     sheet = (
-      <Sheet title={top.id} aside={<Total v={classValue(P, sc, members, wk, cur)} />} onClose={close}>
-        {wk === "T" || cv.length <= drop ? (
+      <Sheet title={top.id} aside={<Total v={classValue(P, sc, members, wk, cur, people)} />} onClose={close}>
+        {!counted || !out.length ? (
           <ListCard>{cv.map((x) => personRow(x.p, x.v))}</ListCard>
         ) : (
           <div className="flex flex-col gap-3">
-            <ListCard>{cv.slice(0, cv.length - drop).map((x) => personRow(x.p, x.v))}</ListCard>
-            {drop > 0 && <ListCard>{cv.slice(cv.length - drop).map((x) => personRow(x.p, x.v))}</ListCard>}
+            <ListCard>{cv.filter((x) => counted.has(x.p)).map((x) => personRow(x.p, x.v))}</ListCard>
+            <ListCard>{out.map((x) => personRow(x.p, x.v))}</ListCard>
           </div>
         )}
       </Sheet>
@@ -340,7 +344,7 @@ export default function WinterStandings() {
         <div className="flex flex-col gap-4">
           <Group title="Points">
             {P.acts.map((a) => {
-              const r = activityRules(a);
+              const r = activityRules(a, P.acts);
               return (
                 <div key={a.id} className="flex min-h-[50px] items-center gap-3 px-4 py-2">
                   <Dot color={a.color} />

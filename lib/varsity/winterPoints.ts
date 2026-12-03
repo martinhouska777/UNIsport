@@ -9,17 +9,21 @@
   kind of log it is (`type`), and a logged session counts as the activity it
   names (`wp_activity`), or else the first activity of its kind.
 
-  Everything here is pure: the config's shape, the HUBC 2025-26 defaults and
+  Everything here is pure: the config's shape, the HUBC 2026-27 defaults and
   the scoring. The reads and writes are in winterPointsStore.ts.
 
-  THE RULES, as HUBC counts them:
+  THE RULES, as HUBC counts them (Marco's "2026–27 Winter Points Rules",
+  3 Dec 2026, owner: "can you apply it into our app"):
     - minutes or km times the activity's points, or a flat amount a session
     - heart rate needed on the cardio that isn't erg, BikeErg or rowing
-    - weights 3 a week, 60 min or more; core only after 60 points of cardio
-    - 2 hard workouts a week; the first 150 min of cross-training at 1:1
+    - one UT1 a week at 1.5 a minute, any more count as UT2
+    - weights 50, 3 a week, 60 min or more
+    - core and stretching 10, 1 a day, only after 60 points of cardio
+    - 2 hard workouts a week; the first 200 min of cross-training at 1:1
     - a daily cap of 150, the best 6 days count
     - a full week (6 days of 60 cardio and 1 hard workout) is x1.2
-    - a team's week is its top 4; a class drops its worst 2 and averages
+    - a team's week is its top 4; a class drops its worst 2 and averages,
+      and a cox counts for the class only above 2 of its rowers
     - photo of the week, 75 points to the one the captain picks
 */
 
@@ -37,6 +41,10 @@ export type WpActivity = {
   points: number;
   per: WpPer;
   most: number | null;
+  /** Past `most` this week, the session counts as this activity (an extra UT1 is UT2). */
+  over: string | null;
+  /** At most this many a day (core, stretching). */
+  dayMost: number | null;
   short: number | null;
   cday: number | null;
   hr: boolean;
@@ -62,7 +70,8 @@ export type WpLimits = {
   min: { on: boolean; v: number };
   /** winners: week number -> user id */
   photo: { on: boolean; v: number; winners: Record<string, string> };
-  classes: { on: boolean; drop: number };
+  /** cox: how many of the class's rowers a cox has to beat to count (0 = coxes count like anyone). */
+  classes: { on: boolean; drop: number; cox: number };
 };
 
 export type WinterPoints = {
@@ -144,7 +153,7 @@ export const ordinal = (n: number) => {
   return n + (u === 1 && t !== 11 ? "st" : u === 2 && t !== 12 ? "nd" : u === 3 && t !== 13 ? "rd" : "th");
 };
 
-/* ── the HUBC 2025-26 defaults ── */
+/* ── the HUBC 2026-27 defaults ── */
 const act = (
   key: string,
   name: string,
@@ -152,7 +161,7 @@ const act = (
   color: string,
   points: number,
   per: WpPer,
-  o: Partial<Pick<WpActivity, "most" | "short" | "cday" | "hr" | "cardio">> = {},
+  o: Partial<Pick<WpActivity, "most" | "over" | "dayMost" | "short" | "cday" | "hr" | "cardio">> = {},
 ): WpActivity => ({
   id: key,
   key,
@@ -162,6 +171,8 @@ const act = (
   points,
   per,
   most: o.most ?? null,
+  over: o.over ?? null,
+  dayMost: o.dayMost ?? null,
   short: o.short ?? null,
   cday: o.cday ?? null,
   hr: o.hr ?? false,
@@ -169,7 +180,8 @@ const act = (
 });
 
 export const defaultActivities = (): WpActivity[] => [
-  act("erg", "Erg", "erg", "#60a5fa", 1, "min"),
+  act("erg", "Erg UT2", "erg", "#60a5fa", 1, "min"),
+  act("ut1", "Erg UT1", "erg", "#1d4ed8", 1.5, "min", { most: 1, over: "erg" }),
   act("big", "Big boat", "water", "#4a90a4", 4, "km"),
   act("small", "Small boats", "water", "#4a90a4", 5, "km"),
   act("berg", "BikeErg", "bike", "#f59e0b", 0.75, "min"),
@@ -178,8 +190,9 @@ export const defaultActivities = (): WpActivity[] => [
   act("run", "Run", "run", "#c084fc", 0.75, "min", { hr: true }),
   act("ski", "Cross country ski", "other", "#0891b2", 0.5, "min", { hr: true }),
   act("other", "Other cardio", "other", "#676d76", 0.1, "min", { hr: true }),
-  act("weights", "Weights", "weights", "#ff00ff", 40, "session", { most: 3, short: 60, cardio: false }),
-  act("core", "Core", "weights", "#16a34a", 10, "session", { cday: 60, cardio: false }),
+  act("weights", "Weights", "weights", "#ff00ff", 50, "session", { most: 3, short: 60, cardio: false }),
+  act("core", "Core", "weights", "#16a34a", 10, "session", { cday: 60, dayMost: 1, cardio: false }),
+  act("stretch", "Stretching", "weights", "#0d9488", 10, "session", { short: 10, cday: 60, dayMost: 1, cardio: false }),
   act("hard", "Hard workout", "erg", "#b91c1c", 100, "session", { most: 2 }),
 ];
 
@@ -187,17 +200,19 @@ export const defaultLimits = (): WpLimits => ({
   cap: { on: true, v: 150 },
   days: { on: true, v: 6 },
   top: { on: true, v: 4 },
-  cross: { on: true, v: 150 },
+  cross: { on: true, v: 200 },
   full: { on: true, bonus: 1.2, days: 6, perDay: 60, hard: 1 },
   min: { on: true, v: 1800 },
   photo: { on: true, v: 75, winners: {} },
-  classes: { on: true, drop: 2 },
+  classes: { on: true, drop: 2, cox: 2 },
 });
 
-/* A new event starts next Monday and runs five weeks; the week closes Sunday 9 PM. */
+/* A new event starts this coming Monday (today, on a Monday) and runs five
+   weeks; the week closes Sunday 9 PM. Opened on Thu 3 Dec 2026 that is Mon 7
+   Dec to Sun 10 Jan, Marco's dates. */
 export function defaultWinterPoints(today = isoToday()): WinterPoints {
   const dow = new Date(pd(today)).getUTCDay();
-  const start = addDays(today, ((8 - dow) % 7) || 7);
+  const start = addDays(today, (8 - dow) % 7);
   return {
     name: "Winter points",
     start,
@@ -227,7 +242,9 @@ export function normaliseWinterPoints(raw: unknown): WinterPoints | null {
     teams: Array.isArray(v.teams)
       ? v.teams.map((t) => ({ ...t, members: Array.isArray(t.members) ? t.members : [] }))
       : [],
-    acts: Array.isArray(v.acts) ? v.acts.map((a) => ({ ...a, type: a.type ?? "other" })) : base.acts,
+    acts: Array.isArray(v.acts)
+      ? v.acts.map((a) => ({ ...a, type: a.type ?? "other", over: a.over ?? null, dayMost: a.dayMost ?? null }))
+      : base.acts,
     lim: {
       cap: { ...dl.cap, ...lim.cap },
       days: { ...dl.days, ...lim.days },
@@ -316,12 +333,22 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
     .sort((a, b) => (a.l.date < b.l.date ? -1 : a.l.date > b.l.date ? 1 : a.i - b.i))
     .map(({ l }) => l);
   const used: Record<string, number> = {};
+  const usedDay: Record<string, number> = {};
   let cross = 0;
   for (const l of mine) {
-    const a = activityFor(cfg, l);
+    let a = activityFor(cfg, l);
     const day = days.find((x) => x.date === l.date);
     if (!a || !day) continue;
     const s: SessionScore = { log: l, act: a, pts: 0, tags: [] };
+    // Past the week's limit with somewhere to go: an extra UT1 counts as UT2.
+    if (a.most && a.over && (used[a.id] ?? 0) >= a.most) {
+      const alt = cfg.acts.find((x) => x.id === a!.over && x.id !== a!.id);
+      if (alt) {
+        s.tags.push({ label: `${ordinal((used[a.id] ?? 0) + 1)} ${a.name}`, bad: false });
+        a = alt;
+        s.act = alt;
+      }
+    }
     let ok = true;
     if (a.hr && !l.heartRate) {
       s.tags.push({ label: "No heart rate", bad: true });
@@ -330,6 +357,14 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
     if (ok && a.short && (l.minutes ?? 0) < a.short) {
       s.tags.push({ label: `Under ${a.short} min`, bad: true });
       ok = false;
+    }
+    if (ok && a.dayMost) {
+      const k = `${l.date} ${a.id}`;
+      const u = usedDay[k] ?? 0;
+      if (u >= a.dayMost) {
+        s.tags.push({ label: `${ordinal(u + 1)} today`, bad: true });
+        ok = false;
+      } else usedDay[k] = u + 1;
     }
     if (ok && a.most) {
       const u = used[a.id] ?? 0;
@@ -386,7 +421,7 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
 }
 
 /* ── the standings ── */
-export type WpPerson = { id: string; name: string; cls: string };
+export type WpPerson = { id: string; name: string; cls: string; cox?: boolean };
 /** person id -> [null, week 1, week 2, …] up to this week */
 export type Scores = Record<string, (WeekScore | null)[]>;
 
@@ -418,13 +453,45 @@ export const teamWeek = (cfg: WinterPoints, sc: Scores, t: WpTeam, w: number) =>
 export const teamValue = (cfg: WinterPoints, sc: Scores, t: WpTeam, wk: WeekPick, cur: number) =>
   wk === "T" ? sum(range(1, cur).map((w) => teamWeek(cfg, sc, t, w))) : teamWeek(cfg, sc, t, wk);
 
-export const classWeek = (cfg: WinterPoints, sc: Scores, members: string[], w: number) => {
-  const v = members.map((p) => personWeek(sc, p, w)).sort((a, b) => b - a);
-  const keep = v.length > cfg.lim.classes.drop ? v.slice(0, v.length - cfg.lim.classes.drop) : v;
+/** Who counts for a class this week, best first: coxes who don't beat `cox`
+    of its rowers are left out, then the worst `drop` go. */
+export const classCounted = (
+  cfg: WinterPoints,
+  sc: Scores,
+  members: string[],
+  w: number,
+  people: Record<string, WpPerson> = {},
+) => {
+  const C = cfg.lim.classes;
+  const pts = (p: string) => personWeek(sc, p, w);
+  const rowers = members.filter((p) => !people[p]?.cox).map(pts);
+  const left = members
+    .filter((p) => !C.cox || !people[p]?.cox || rowers.filter((r) => pts(p) > r).length >= C.cox)
+    .sort((a, b) => pts(b) - pts(a));
+  return left.length > C.drop ? left.slice(0, left.length - C.drop) : left;
+};
+/** A class's week: the average of the ones who count. */
+export const classWeek = (
+  cfg: WinterPoints,
+  sc: Scores,
+  members: string[],
+  w: number,
+  people: Record<string, WpPerson> = {},
+) => {
+  const keep = classCounted(cfg, sc, members, w, people).map((p) => personWeek(sc, p, w));
   return keep.length ? sum(keep) / keep.length : 0;
 };
-export const classValue = (cfg: WinterPoints, sc: Scores, members: string[], wk: WeekPick, cur: number) =>
-  wk === "T" ? sum(range(1, cur).map((w) => classWeek(cfg, sc, members, w))) : classWeek(cfg, sc, members, wk);
+export const classValue = (
+  cfg: WinterPoints,
+  sc: Scores,
+  members: string[],
+  wk: WeekPick,
+  cur: number,
+  people: Record<string, WpPerson> = {},
+) =>
+  wk === "T"
+    ? sum(range(1, cur).map((w) => classWeek(cfg, sc, members, w, people)))
+    : classWeek(cfg, sc, members, wk, people);
 
 export const teamOf = (cfg: WinterPoints, pid: string) => cfg.teams.find((t) => t.members.includes(pid));
 /** Everyone on a team, once. */
@@ -440,10 +507,14 @@ export const classOfTeamYear = (teamYear: string) =>
 /* ── words ── */
 export const perWord = (p: WpPer) => (p === "min" ? "a minute" : p === "km" ? "a km" : "a session");
 export const activityDetail = (a: WpActivity) => `${fmtNum(a.points)} ${perWord(a.per)}`;
-export const activityRules = (a: WpActivity) => {
+export const activityRules = (a: WpActivity, acts: WpActivity[] = []) => {
   const r: string[] = [];
   if (a.hr) r.push("Heart rate");
-  if (a.most) r.push(`${a.most} a week`);
+  if (a.dayMost) r.push(`${a.dayMost} a day`);
+  if (a.most) {
+    const over = a.over ? acts.find((x) => x.id === a.over) : undefined;
+    r.push(over ? `${a.most} a week, then ${over.name}` : `${a.most} a week`);
+  }
   if (a.short) r.push(`${a.short} min or more`);
   if (a.cday) r.push(`${a.cday} cardio that day`);
   return r.join(", ");
@@ -466,7 +537,13 @@ export const limitSpec: Record<LimitKey, { title: string; fields: [string, strin
   },
   min: { title: "Minimum", fields: [["Points", "v"]] },
   photo: { title: "Photo of the week", fields: [["Points", "v"]] },
-  classes: { title: "Classes", fields: [["Drop worst", "drop"]] },
+  classes: {
+    title: "Classes",
+    fields: [
+      ["Drop worst", "drop"],
+      ["Cox must beat", "cox"],
+    ],
+  },
 };
 export const limitKeys = Object.keys(limitSpec) as LimitKey[];
 export function limitDetail(L: WpLimits, k: LimitKey): string {
