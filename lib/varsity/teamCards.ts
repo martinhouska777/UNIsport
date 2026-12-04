@@ -21,7 +21,7 @@
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { withDefaults, type VarsityAthleteProfile } from "./athleteProfile";
-import { rosterIdForName } from "./demoAthlete";
+import { rosterIdForName } from "./coachLineup";
 
 export type TeamCard = {
   /** The account, for their calendar. */

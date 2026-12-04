@@ -41,6 +41,7 @@ type Prefs = Pick<
   | "notifyTeamPlan"
   | "notifyTeamLineup"
   | "notifyTeamNotes"
+  | "notifyGroupLogs"
 >;
 
 // The switches for each mode, in order, under their headings. Labels are what
@@ -71,6 +72,10 @@ const groups: Record<"student" | "varsity", { title: string; rows: { key: keyof 
         { key: "notifyTeamLineup", label: "Lineups" },
         { key: "notifyTeamNotes", label: "Notes to you" },
       ],
+    },
+    {
+      title: "Your group",
+      rows: [{ key: "notifyGroupLogs", label: "Workouts" }],
     },
   ],
 };

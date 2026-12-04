@@ -40,9 +40,9 @@
 
   A TEAMMATE'S CALENDAR is this same screen (`teammate` prop, owner
   2026-09-14): opened from their card on the Team tab, in a window of its own.
-  It is read-only — no Missed, no opening a session — and
-  its month comes from lib/varsity/teamTraining (demo data until accounts link
-  to roster seats) instead of your own logs.
+  It is read-only, and its month is their own logged sessions, photos
+  included (owner, 2026-12-04: "make it so people can see other people
+  workouts and photos in calendar").
 
   The session blocks borrow the plan's own palette (`kindColor` in
   lib/varsity/home) rather than declaring one of their own, so a practice is the
@@ -57,7 +57,6 @@ import { useAppState } from "@/components/AppState";
 import { useUnits } from "@/components/useUnits";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import WinterPointsDay from "@/components/varsity/winter/WinterPointsDay";
-import { teamMonthLogs } from "@/lib/varsity/teamTraining";
 import { fetchPlan } from "@/lib/varsity/planStore";
 import { kindOf } from "@/lib/varsity/athleteHome";
 import { kindBar, kindBlock, kindColor, kindLegend } from "@/lib/varsity/home";
@@ -371,21 +370,13 @@ export default function CalendarScreen({
   teammate,
 }: {
   /*
-    Someone else's calendar, read-only. Omit for your own.
-
-    `real` decides WHERE their month comes from, and the two callers want
-    different things. A rower opening a team-mate's calendar from the Team tab
-    gets lib/varsity/teamTraining — invented, because accounts are not linked to
-    roster seats yet and a squad-mate's real log is not theirs to read. A COACH
-    opening one of their own athletes (the Calendar card on that rower's page in
-    the console) gets the real thing out of the database, which is the whole
-    point of the coach read policy (db/varsity_coach_reads.sql).
+    Someone else's calendar, read-only: a teammate's (Team tab) or one of
+    the coach's athletes (console). Omit for your own.
   */
   teammate?: { id: string; real?: boolean };
 } = {}) {
   const { userId } = useAppState();
   const teammateId = teammate?.id ?? null;
-  const teammateReal = !!teammate?.real;
   const now = useMemo(() => new Date(), []);
   const todayIso = toISO(now);
 
@@ -435,10 +426,6 @@ export default function CalendarScreen({
   useEffect(() => {
     let active = true;
     (async () => {
-      if (teammateId && !teammateReal) {
-        setLogs(teamMonthLogs(teammateId, view.y, view.m));
-        return;
-      }
       const whose = teammateId ?? userId;
       if (!whose) {
         setLogs([]);
@@ -452,7 +439,7 @@ export default function CalendarScreen({
     return () => {
       active = false;
     };
-  }, [userId, view, teammateId, teammateReal]);
+  }, [userId, view, teammateId]);
 
   const logsByDay = useMemo(() => {
     const map: Record<number, LogEntry[]> = {};

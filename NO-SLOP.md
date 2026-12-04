@@ -160,6 +160,15 @@ own words, the date. Newest at the bottom of each part.
     Grant, through `db/shoot_names.sql`. The owner's name is never on the Match tab twice.
     (2026-10-18: "do a fake name and not Martin Houska, then we will shoot it", "also make
     sure that my name is not there twice".)
+    Varsity is for real now: no demo season, no worked examples and no made-up training,
+    stats or names on any Varsity screen; empty is empty until the team logs. A teammate's
+    calendar shows their own sessions and photos. The walks keep their example data, which is
+    gone when the walk ends. (2026-12-04: "no demo we are doing it for real now just the
+    varsity".)
+    Someone who signs up from a team link goes straight into Varsity and is never sent to the
+    student onboarding, not by the installed app opening on Match and not by a "set up the
+    student side" offer on the waiting screen. The student side comes later. (2026-12-04: "make
+    it so people from the link sign up straight for varsity and not the student".)
 
 ## Coach screens
 

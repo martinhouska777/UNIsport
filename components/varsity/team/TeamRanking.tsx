@@ -494,7 +494,6 @@ type SquadRead = {
 export default function TeamRanking({
   workouts,
   results,
-  exampleKeys,
   races,
   raceBoats,
   raceTitle,
@@ -502,11 +501,9 @@ export default function TeamRanking({
   onOpenWorkout,
   onOpenRaceDay,
 }: {
-  /** Every board on the Workouts tab, worked examples included. */
+  /** Every board on the Workouts tab. */
   workouts: TeamWorkout[];
   results: TeamResult[];
-  /** Which of those boards are the worked example. */
-  exampleKeys: Set<string>;
   /** The timing sheets on the Water side. */
   races: RaceDay[];
   /** Those sessions' lineup boats — who sat where, so two rowers who share a
@@ -540,7 +537,6 @@ export default function TeamRanking({
   /* ── Erg ── */
   const tests = useMemo(() => ergTests(workouts, span), [workouts, span]);
   const erg = useMemo(() => ergRanking(workouts, results, span), [workouts, results, span]);
-  const example = tests.some((t) => exampleKeys.has(t.dayKey));
 
   /* ── Water ── */
   const water = useMemo(() => waterRanking(races, span, raceBoats), [races, span, raceBoats]);
@@ -731,8 +727,7 @@ export default function TeamRanking({
                       i={i}
                       first={r.rank === 1}
                       cols={ergCols}
-                      /* A worked example's people have no page to open. */
-                      href={example ? undefined : athleteHref(r.athleteId)}
+                      href={athleteHref(r.athleteId)}
                     >
                       <Place rank={r.rank} scored={r.points > 0} />
                       <Who name={r.name || "Unnamed"} />

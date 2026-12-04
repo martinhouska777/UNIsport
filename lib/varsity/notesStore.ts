@@ -20,7 +20,6 @@
   plain dev.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { isDemoAccount } from "./demoSeason";
 
 export type TeamMember = { id: string; name: string };
 
@@ -88,8 +87,6 @@ export async function saveNote(
   coach: { id: string | null; name: string } = { id: null, name: "" },
 ): Promise<{ error?: string }> {
   const trimmed = note.trim();
-  // lib/varsity/demoSeason.ts: a note from the demo account never reaches a real rower.
-  if (await isDemoAccount()) return {};
   const coachName = coach.name.trim();
   if (!hasSupabaseEnv()) {
     if (typeof window !== "undefined") {

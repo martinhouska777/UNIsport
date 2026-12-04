@@ -24,9 +24,8 @@
   showed before.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { rosterById, type OutReason } from "./coachLineup";
+import { rosterById, rosterIdForName, type OutReason } from "./coachLineup";
 import { toISO } from "./coachPlan";
-import { rosterIdForName } from "./demoAthlete";
 import type { DayOutReason } from "./daysOut";
 
 /* The athlete's four words, as the builder's reasons. "Other" is what the

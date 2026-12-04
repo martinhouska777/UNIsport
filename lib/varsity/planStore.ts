@@ -12,7 +12,6 @@
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { saveFailureOf, type SaveFailure } from "@/lib/saveFailure";
 import type { Block, Session, SessionMap, Category, Intensity, BoardKind } from "./coachPlan";
-import { isDemoAccount, withDemoSeason, saveDemoPlan } from "./demoSeason";
 
 export type Plan = {
   blocks: Block[];
@@ -131,16 +130,8 @@ function sessionToRow(dayKey: string, s: Session) {
   };
 }
 
-/* ── Read the whole shared plan ──
-   On the demo account the coaches' demo season sits over it from 19 Oct on
-   (lib/varsity/demoSeason.ts); everyone else reads the database as it is. */
+/* ── Read the whole shared plan ── */
 export async function fetchPlan(): Promise<Plan> {
-  const real = await fetchRealPlan();
-  if (real.failed || !(await isDemoAccount())) return real;
-  return withDemoSeason(real);
-}
-
-async function fetchRealPlan(): Promise<Plan> {
   if (!hasSupabaseEnv()) return loadLocal();
   const supabase = createClient();
   const [blocksRes, sessionsRes] = await Promise.all([
@@ -189,11 +180,6 @@ export async function savePlan(
   */
   const isEmpty = plan.blocks.length === 0 && Object.keys(plan.sessions).length === 0;
   if (isEmpty && !allowEmpty) return {};
-  // The demo account never writes the team's plan: its edits stay in the tab.
-  if (await isDemoAccount()) {
-    saveDemoPlan(plan);
-    return {};
-  }
   if (!hasSupabaseEnv()) {
     saveLocal(plan);
     return {};

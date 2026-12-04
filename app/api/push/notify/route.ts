@@ -13,6 +13,8 @@
                                                      team's coaches and captains
               "join_approved"                        a rower was let in → them
                                                      (needs targetId)
+              "group_log"                            a rower saved a session → the
+                                                     others in their group (needs logId)
 
   WHO receives it is never taken from the browser. The caller sends an id for the
   thing that happened and a short preview of what they already wrote; the
@@ -39,6 +41,7 @@ type Kind =
   | "plan_update"
   | "follow"
   | "partner"
+  | "group_log"
   | (typeof TEAM_KINDS)[number]
   | (typeof JOIN_KINDS)[number];
 const isTeamKind = (k: string): k is (typeof TEAM_KINDS)[number] =>
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
   const raw = body.kind ?? "";
   const kind: Kind = isTeamKind(raw) || isJoinKind(raw)
     ? raw
-    : raw === "plan" || raw === "plan_update" || raw === "follow" || raw === "partner"
+    : raw === "plan" || raw === "plan_update" || raw === "follow" || raw === "partner" || raw === "group_log"
       ? raw
       : "message";
   const preview = (body.preview ?? "").trim();
@@ -126,6 +129,13 @@ export async function POST(request: Request) {
     // only to that session's logger, and only while the tag is pending.
     if (!body.logId) return Response.json({ error: "bad_request" }, { status: 400 });
     const { data, error } = await supabase.rpc("partner_push_targets", { p_log_id: body.logId });
+    if (error) return Response.json({ error: "forbidden" }, { status: 403 });
+    subs = (data as StoredSubscription[]) ?? [];
+  } else if (kind === "group_log") {
+    // The others in the caller's group, for a session of theirs saved in the
+    // last few minutes (db/varsity_groups_2026-12-04.sql).
+    if (!body.logId) return Response.json({ error: "bad_request" }, { status: 400 });
+    const { data, error } = await supabase.rpc("group_log_push_targets", { p_log: body.logId });
     if (error) return Response.json({ error: "forbidden" }, { status: 403 });
     subs = (data as StoredSubscription[]) ?? [];
   } else if (kind === "follow") {
@@ -228,6 +238,12 @@ export async function POST(request: Request) {
       title: team,
       body: "You're in. Welcome to the team.",
       url: "/varsity/home",
+    },
+    // Opens the leaderboards with their calendar on top, the session in it.
+    group_log: {
+      title: who,
+      body: preview ? `logged ${clip(preview)}` : "logged a session",
+      url: `/varsity/profile/leaderboards?p=${user.id}`,
     },
   }[kind];
 

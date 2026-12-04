@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { isUniversityEmail, needsSchoolAddress } from "@/lib/universityEmail";
 import { NEXT_AFTER_SIGN_IN_COOKIE } from "@/lib/signInNext";
+import { VARSITY_HOME } from "@/lib/varsity/theme";
 
 /*
   Auth callback for Google (and PKCE magic links: ?code=) and email-confirm
@@ -64,12 +65,12 @@ export async function GET(request: NextRequest) {
     the account has never been set up), and whether onboarding is done.
   */
   const userId = data.user?.id;
-  let profile: { onboarding_completed: boolean } | null = null;
+  let profile: { onboarding_completed: boolean; varsity_setup_completed?: boolean | null } | null = null;
   let profileUnknown = true; // couldn't read it — don't act on a guess
   if (userId) {
     const { data: row, error: profileError } = await supabase
       .from("profiles")
-      .select("onboarding_completed")
+      .select("onboarding_completed, varsity_setup_completed")
       .eq("id", userId)
       .maybeSingle();
     if (!profileError) {
@@ -122,7 +123,15 @@ export async function GET(request: NextRequest) {
     ? `/verify-school${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`
     : safeNext;
   if (!destination) {
-    destination = profileUnknown || profile?.onboarding_completed ? "/match" : "/onboarding";
+    // A rower who came in through a team link has only the Varsity side, and
+    // the student side is not offered to them (owner, 2026-12-04: "people from
+    // the link sign up straight for varsity and not the student").
+    destination =
+      profileUnknown || profile?.onboarding_completed
+        ? "/match"
+        : profile?.varsity_setup_completed
+          ? VARSITY_HOME
+          : "/onboarding";
   }
 
   const response = NextResponse.redirect(`${origin}${destination}`);

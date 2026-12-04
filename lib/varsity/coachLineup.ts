@@ -449,3 +449,11 @@ export const dockTimes: string[] = (() => {
   }
   return out;
 })();
+
+/** The roster athlete of that name, or null. Case- and space-insensitive. */
+const normName = (s: string) => s.trim().toLowerCase();
+export function rosterIdForName(name: string | null | undefined): string | null {
+  if (!name?.trim()) return null;
+  const me = normName(name);
+  return roster.find((a) => normName(a.name) === me)?.id ?? null;
+}

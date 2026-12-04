@@ -155,7 +155,7 @@ const asDate = (iso: string) => {
 
 /**
  * Days in a span that a squad is expected to train — every day except Sunday,
- * the same rule the Team screen's consistency uses (lib/varsity/teamTraining).
+ * the same rule the Team screen's consistency uses.
  * Spans are already clamped to today, so an unfinished week is judged on the
  * days that have actually happened rather than the ones still to come.
  */

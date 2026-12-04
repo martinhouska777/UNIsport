@@ -25,7 +25,7 @@ import TeamWeekStats, { useTeamWeek } from "@/components/varsity/team/TeamWeekSt
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
 import { useUnits } from "@/components/useUnits";
 import { formatWeight } from "@/lib/varsity/units";
-import { roster, rosterById, sideMeta, COX_COLOR, COX_INK, type Athlete } from "@/lib/varsity/coachLineup";
+import { roster, rosterById, rosterIdForName, sideMeta, COX_COLOR, COX_INK, type Athlete } from "@/lib/varsity/coachLineup";
 import {
   fetchAthleteProfile,
   statusOptions,
@@ -34,7 +34,6 @@ import {
   type StatusTone,
 } from "@/lib/varsity/athleteProfile";
 import { fetchTeamCards, type TeamCard } from "@/lib/varsity/teamCards";
-import { rosterIdForName } from "@/lib/varsity/demoAthlete";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import {

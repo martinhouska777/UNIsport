@@ -89,6 +89,15 @@ export const IconTrophy = (p: IconProps) => (
   </Base>
 );
 
+/* Leaderboards (Varsity Profile): a podium, 2 1 3. */
+export const IconPodium = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M9 20V8h6v12" />
+    <path d="M3 20v-7h6M15 20v-5h6v5" />
+    <path d="M2.5 20h19" />
+  </Base>
+);
+
 export const IconBulb = (p: IconProps) => (
   <Base {...p}>
     <path d="M9 18h6M10 21h4" />

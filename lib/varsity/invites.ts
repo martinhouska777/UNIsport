@@ -94,6 +94,24 @@ export function inviteMessage(teamName: string, code: string): string {
 export const PENDING_INVITE_KEY = "unisport.pendingInvite";
 
 /*
+  Where someone with no student side goes instead of the student onboarding.
+  A team link signs people up straight into Varsity (owner, 2026-12-04:
+  "people from the link sign up straight for varsity and not the student"):
+  Varsity once they have set it up, the invite they came in on until then.
+  Null for someone who came in through neither.
+*/
+export function varsityFirstHome(varsityReady: boolean): string | null {
+  if (varsityReady) return "/varsity/home";
+  try {
+    const code = localStorage.getItem(PENDING_INVITE_KEY);
+    if (code) return `/join/${code}`;
+  } catch {
+    /* private browsing: nothing parked */
+  }
+  return null;
+}
+
+/*
   People paste whatever they were sent: the whole URL, the code alone, or the
   code with spaces from a chat app. Pull the code out of any of them. Returns ""
   when there is nothing code-shaped in the input.

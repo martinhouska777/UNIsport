@@ -84,6 +84,7 @@ import {
 } from "@/lib/varsity/daysOut";
 import { type CheckIns, recoveryCurves, hasRecovery } from "@/lib/varsity/checkIn";
 import WinterPointsRow from "@/components/varsity/winter/WinterPointsRow";
+import LeaderboardsRow from "@/components/varsity/groups/LeaderboardsRow";
 import {
   IconExpand,
   IconActivity,
@@ -1135,6 +1136,8 @@ export default function ProfileScreen() {
 
       {/* WINTER POINTS (owner, 2026-11-08), only while the event runs. */}
       <WinterPointsRow />
+      {/* LEADERBOARDS, people and groups (owner, 2026-12-04). */}
+      <LeaderboardsRow />
       {/* WHO SEES YOUR CALENDAR is a switch in Varsity Mode's Settings
           (owner, 2026-09-30) — it was a row here. */}
 

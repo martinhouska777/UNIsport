@@ -64,6 +64,7 @@ import {
   IconUser,
   IconTrash,
   IconTrophy,
+  IconSquad,
   IconX,
 } from "@/components/icons";
 import { requestTour, resetTour } from "@/lib/tour";
@@ -301,6 +302,13 @@ export default function TeamAdminScreen({
               icon={<IconTrophy size={20} />}
               label="Winter points"
               href="/varsity/coach/settings/winter-points"
+            />
+            {/* The team's groups, for the leaderboards and the group pushes
+                (owner, 2026-12-04). */}
+            <Row
+              icon={<IconSquad size={20} />}
+              label="Groups"
+              href="/varsity/coach/settings/groups"
             />
           </Group>
 

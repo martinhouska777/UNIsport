@@ -9,7 +9,8 @@
   session), and an erg or bike session has its Scan button there (owner,
   2026-10-11).
 
-  Logs are private per-athlete (lib/varsity/logStore.ts). The editor is a
+  Logs belong to the athlete (lib/varsity/logStore.ts); teammates read them
+  in the calendar while "Teammates see my calendar" is on. The editor is a
   full-screen sheet portalled to <body> (same pattern as the plan/notes editors,
   so its Save bar stays pinned). Colors are theme tokens; the per-category dot is
   a content color applied via inline style (rule-1 exception).
@@ -17,6 +18,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Button, { buttonClass } from "@/components/ui/Button";
+import { notifyGroupLog } from "@/lib/push/client";
 import Sheet from "@/components/varsity/Sheet";
 import { createPortal } from "react-dom";
 import ThemeProvider from "@/components/ThemeProvider";
@@ -518,6 +520,12 @@ function LogEditor({
       if (shared.error) console.error("share result:", shared.error);
     }
     await keepPhoto;
+
+    // A NEW session tells the others in your group (owner, 2026-12-04). After
+    // the photo, so whoever taps the push finds it there. An edit tells nobody.
+    if (res.id && !existing) {
+      notifyGroupLog(res.id, draft.minutes ? `${draft.title}, ${draft.minutes} min` : draft.title);
+    }
 
     setBusy(false);
     onSaved();

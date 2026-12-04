@@ -15,6 +15,7 @@ import Link from "next/link";
 import { instrumentSerif } from "@/components/landing/fonts";
 import Wordmark from "@/components/landing/Wordmark";
 import { useAppState } from "@/components/AppState";
+import { varsityFirstHome } from "@/lib/varsity/invites";
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { CODE_LENGTH, RESEND_SECONDS, codeError } from "@/lib/emailCode";
 import { VARSITY_HOME } from "@/lib/varsity/theme";
@@ -144,7 +145,7 @@ export default function LoginPage({
     if (safeNext) router.replace(safeNext);
     else if (studentReady) router.replace("/match");
     else if (varsityReady) router.replace(VARSITY_HOME);
-    else router.replace("/onboarding");
+    else router.replace(varsityFirstHome(false) ?? "/onboarding");
   }, [ready, loggedIn, studentReady, varsityReady, router, settingPassword]);
 
   /*

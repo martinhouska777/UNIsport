@@ -11,13 +11,6 @@ import { rosterById, boatTypes, seatLabel, carryBoats, type Boat } from "./coach
 import { parseSessionKey } from "./coachPlan";
 import { isPushOffTime, type Lineup } from "./home";
 import type { SeatIdentity } from "./athleteProfile";
-import {
-  isDemoAccount,
-  inDemoSeason,
-  demoLineup,
-  demoLineupStatuses,
-  saveDemoLineup,
-} from "./demoSeason";
 
 export type LineupStatus = "draft" | "published";
 /*
@@ -62,8 +55,6 @@ function loadLocalAll(): Record<string, LineupStatus> {
 
 /* ── Read one practice's lineup (coach builder) ── */
 export async function fetchLineup(dayKey: string): Promise<StoredLineup | null> {
-  // The demo account's season from 19 Oct on is the demo one (demoSeason.ts).
-  if (inDemoSeason(dayKey) && (await isDemoAccount())) return demoLineup(dayKey);
   if (!hasSupabaseEnv()) return loadLocal(dayKey);
   const supabase = createClient();
   const { data, error } = await supabase
@@ -92,20 +83,6 @@ export async function fetchLineup(dayKey: string): Promise<StoredLineup | null> 
 */
 export async function fetchLineupsFor(dayKeys: string[]): Promise<Record<string, Boat[]>> {
   if (!dayKeys.length) return {};
-  if (await isDemoAccount()) {
-    const demoKeys = dayKeys.filter(inDemoSeason);
-    const out = await fetchRealLineupsFor(dayKeys.filter((k) => !inDemoSeason(k)));
-    for (const k of demoKeys) {
-      const l = demoLineup(k);
-      if (l) out[k] = l.boats;
-    }
-    return out;
-  }
-  return fetchRealLineupsFor(dayKeys);
-}
-
-async function fetchRealLineupsFor(dayKeys: string[]): Promise<Record<string, Boat[]>> {
-  if (!dayKeys.length) return {};
   if (!hasSupabaseEnv()) {
     const out: Record<string, Boat[]> = {};
     for (const key of dayKeys) {
@@ -129,14 +106,6 @@ async function fetchRealLineupsFor(dayKeys: string[]): Promise<Record<string, Bo
 
 /* ── Status of every practice that has a lineup (powers the day-picker dots) ── */
 export async function fetchLineupStatuses(): Promise<Record<string, LineupStatus>> {
-  const real = await fetchRealLineupStatuses();
-  if (!(await isDemoAccount())) return real;
-  const out: Record<string, LineupStatus> = {};
-  for (const [k, v] of Object.entries(real)) if (!inDemoSeason(k)) out[k] = v;
-  return { ...out, ...demoLineupStatuses() };
-}
-
-async function fetchRealLineupStatuses(): Promise<Record<string, LineupStatus>> {
   if (!hasSupabaseEnv()) return loadLocalAll();
   const supabase = createClient();
   const { data, error } = await supabase.from("varsity_lineups").select("day_key,status");
@@ -201,11 +170,6 @@ export async function saveLineup(
   status: LineupStatus,
   announced?: string | null,
 ): Promise<{ error?: string }> {
-  // The demo account never writes the team's lineups: its edits stay in the tab.
-  if (await isDemoAccount()) {
-    saveDemoLineup(dayKey, boats, status, announced);
-    return {};
-  }
   if (!hasSupabaseEnv()) {
     if (typeof window !== "undefined") {
       const prev = loadLocal(dayKey);
@@ -257,12 +221,6 @@ export async function saveBoatWork(
   boatId: string,
   work: { metres: number | null; minutes: number | null },
 ): Promise<{ error?: string }> {
-  if (await isDemoAccount()) {
-    const stored = await fetchLineup(dayKey);
-    if (!stored) return { error: "That practice isn't there any more." };
-    const boats = stored.boats.map((b) => (b.id === boatId ? { ...b, metres: work.metres, minutes: work.minutes } : b));
-    return saveLineup(dayKey, boats, stored.status);
-  }
   if (!hasSupabaseEnv()) {
     const stored = loadLocal(dayKey);
     if (!stored) return { error: "That practice isn't there any more." };

@@ -81,8 +81,6 @@ import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import WorkoutBoard from "@/components/varsity/team/WorkoutBoard";
 import { fetchPlan } from "@/lib/varsity/planStore";
-import { isDemoAccount, inDemoSeason } from "@/lib/varsity/demoSeason";
-import { demoTeamPlan } from "@/lib/varsity/demoWorkouts";
 import { fetchResults, type TeamResult } from "@/lib/varsity/resultsStore";
 import { onTheWater, teamWorkouts, type TeamWorkout } from "@/lib/varsity/teamBoard";
 import { sessionLabel, dayKeyLabel, parseSessionKey, type Session } from "@/lib/varsity/coachPlan";
@@ -101,21 +99,6 @@ import { IconChevronRight, IconPlus, IconSearch } from "@/components/icons";
 import { markColor } from "@/lib/colorMarks";
 import { useTourRunning } from "@/lib/tour";
 import { coachTourExampleRace } from "@/lib/varsity/coachTourExample";
-
-/*
-  THE WORKED EXAMPLE BESIDE THE SQUAD'S OWN RESULTS, for the coaches' demo
-  (owner, 2026-10-04: "když to ukazuju coachům příští týden, chci, aby to bylo
-  plné, abych mohl ukázat vše"). The example's tests used to go the moment the
-  first real result came in — the squad's real 5k of 28 Sep — and the Erg list
-  shrank to one row. With this on, the example's past tests stay listed next
-  to the real ones (the EXAMPLE tag on the board, not the row), on boards of their own
-  (a real board is never compared with an invented one: the example's people
-  are roster seats, the sheet's are their own ids). Nothing is stored.
-  Set it to false after the demo and only real boards show once one exists.
-  Kept ON (owner, 2026-11-10: "i need the made up names that is good"), with
-  no Example tag on them any more.
-*/
-const EXAMPLE_BESIDE_REAL = true;
 
 /*
   WHAT A ROW WAS, AS A COLOUR AND A WORD (owner, 2026-09-21).
@@ -203,9 +186,6 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
   const [workouts, setWorkouts] = useState<TeamWorkout[]>([]);
   const [results, setResults] = useState<TeamResult[]>([]);
   const [loading, setLoading] = useState(true);
-  /* Which listed workouts are the worked example, by day key — the rest are
-     the squad's own. Empty once a real result exists. */
-  const [exampleKeys, setExampleKeys] = useState<Set<string>>(() => new Set());
   const [open, setOpen] = useState<string | null>(null);
   /*
     RACE PIECES (racePieces.ts) — the coach's timing sheet as a board, one
@@ -276,49 +256,17 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
       // Which types may carry a board is the coach's setting, so the plan is
       // read alongside the squad's config (the rowing default until it loads,
       // or for a squad that never opened Settings).
-      const [plan, cfg, demoAccount] = await Promise.all([
-        fetchPlan(),
-        fetchTrainingConfig(teamId),
-        isDemoAccount(),
-      ]);
-      /* On the demo account the plan from 19 Oct on is the coaches' demo
-         season (lib/varsity/demoSeason.ts): its erg tests are the worked
-         example's own, so they are drawn by the example below, with results. */
-      const list = teamWorkouts(plan.sessions, cfg).filter(
-        (w) => !(demoAccount && inDemoSeason(w.dayKey)),
-      );
+      const [plan, cfg] = await Promise.all([fetchPlan(), fetchTrainingConfig(teamId)]);
+      const list = teamWorkouts(plan.sessions, cfg);
       if (!active) return;
       setPlanSessions(plan.sessions);
 
       const rows = list.length ? await fetchResults(list.map((w) => w.dayKey)) : [];
       if (!active) return;
 
-      if (rows.length > 0 && !EXAMPLE_BESIDE_REAL) {
-        // Somebody real has logged a board: the squad's own results, nothing else.
-        setWorkouts(list);
-        setResults(rows);
-      } else {
-        /*
-          NOBODY HAS LOGGED A RESULT YET → the worked example (demoWorkouts.ts),
-          next to whatever the coach has flagged. The rule used to be "no
-          flagged session at all": the day the squad's real plan went in
-          (2026-09-21) it carried one flagged session, the example vanished,
-          and the Erg tab was a blank list — "before, I liked it" (owner, same
-          day). So the example now stays until the first REAL result exists,
-          and the real flagged sessions are listed with it (each saying
-          nobody has logged it yet), never hidden by it. An example piece
-          that falls on a session the coach flagged gives way to the real one.
-        */
-        const demo = demoTeamPlan(new Date());
-        const real = new Set(list.map((w) => w.dayKey));
-        const examples = teamWorkouts(demo.sessions, cfg).filter((w) => !real.has(w.dayKey));
-        const exampleDays = new Set(examples.map((w) => w.dayKey));
-        setWorkouts([...list, ...examples]);
-        // The squad's real results (none, or the boards they have logged) and
-        // the example's, each on its own boards.
-        setResults([...rows, ...demo.results.filter((r) => exampleDays.has(r.dayKey))]);
-        setExampleKeys(exampleDays);
-      }
+      // The team's own flagged sessions and the results logged on them, nothing else.
+      setWorkouts(list);
+      setResults(rows);
       setLoading(false);
     })();
     return () => {
@@ -594,7 +542,6 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
         <TeamRanking
           workouts={workouts}
           results={results}
-          exampleKeys={exampleKeys}
           races={races}
           raceBoats={raceBoats}
           raceTitle={raceTitle}
@@ -805,7 +752,6 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
           results={openedResults}
           workouts={sameSide}
           allResults={results}
-          example={exampleKeys.has(opened.dayKey)}
           inConsole={inConsole}
           myId={userId}
           onClose={() => setOpen(null)}

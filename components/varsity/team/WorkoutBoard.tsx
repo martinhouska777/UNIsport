@@ -92,7 +92,6 @@ export default function WorkoutBoard({
   results,
   workouts,
   allResults,
-  example = false,
   inConsole = false,
   myId,
   onClose,
@@ -102,9 +101,6 @@ export default function WorkoutBoard({
   results: TeamResult[];
   workouts: TeamWorkout[]; // every team workout, for finding earlier goes at this piece
   allResults: TeamResult[];
-  /* A worked example, not the squad's own results. Nobody real is on it, so
-     the block at the top stands in for you rather than being you — see `top`. */
-  example?: boolean;
   /* Opened from the Coach Console. A coach never pulled the piece, so there
      is no "you" to put on top, and the stand-in rower ("Sam Gallaudet · 21 of
      40") read as if the coach had picked someone out. The owner wants the
@@ -183,17 +179,9 @@ export default function WorkoutBoard({
     anyone in the ranking opens: the numbers in full, the reps rep by rep, the
     monitor photo, and that person's whole run of this piece.
 
-    Normally it is YOU. On the WORKED EXAMPLE nobody real is on the board, so
-    there was no top row at all and the screen could not be seen before the
-    squad had logged anything. It now stands in with the median rower, under
-    their own (invented) name — so the block can be read and pressed, without
-    putting the viewer's name on a 2k they never pulled. (Its EXAMPLE tag came
-    off on 2026-09-13 and went back on 2026-09-27: the roster is real names
-    now, so a made-up result has to say it is one.)
+    It is YOU.
   */
-  const top = inConsole
-    ? undefined
-    : (mine ?? (example ? board.rows[Math.floor(board.rows.length / 2)] : undefined));
+  const top = inConsole ? undefined : mine;
 
   return (
     /*

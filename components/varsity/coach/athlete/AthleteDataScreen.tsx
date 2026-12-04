@@ -25,20 +25,12 @@
   a BOAT rather than to a person — that lives in Team → Workouts. What a rower
   did on the water as an individual is in the calendar, like everything else.
 
-  WHEN THERE IS NOTHING YET, the three screens fall back to a worked example
-  (lib/varsity/demoAthlete.ts), labelled as one, so the screen can be reviewed
-  before a squad has trained a single day. Real data always wins — see the
-  header of that file.
-
   Colours are theme tokens (rule 1); the category dots and the side blade are
   CONTENT colours from data, applied inline (the rule-1 exception).
 */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import { fetchAthleteCard, type AthleteCard } from "@/lib/varsity/coachAthlete";
-import { rosterIdForName, demoAthleteLogs } from "@/lib/varsity/demoAthlete";
-import { toISO } from "@/lib/varsity/coachPlan";
 import { sideMeta } from "@/lib/varsity/coachLineup";
 import {
   prPieces,
@@ -72,16 +64,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 
 export default function AthleteDataScreen({ athleteId }: { athleteId: string }) {
-  const now = useMemo(() => new Date(), []);
 
   const [card, setCard] = useState<AthleteCard | null>(null);
   const [loading, setLoading] = useState(true);
-  /* THIS MONTH, and only this month. The page no longer draws a calendar — it
-     reads one month of logs for a single purpose: to know whether this rower
-     has ever logged anything, and so whether the three screens should fall
-     back to the worked example. */
-  const view = useMemo(() => ({ y: now.getFullYear(), m: now.getMonth() }), [now]);
-  const [logs, setLogs] = useState<LogEntry[]>([]);
   /* STATISTICS or CALENDAR (owner, 2026-09-19, then "above calendar put
      statistics"). Who they are stays above the switch — their side, their
      status, the coach's note and their bests are true whichever question is
@@ -90,14 +75,6 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
      a rower's page is asking how much they have trained, and the calendar is
      where you go when the answer needs explaining. */
   const [openScreen, setOpenScreen] = useState<"stats" | "workouts" | "calendar" | null>(null);
-  const [exampleLogs, setExampleLogs] = useState(false);
-
-  /*
-    The roster athlete this account is, if it is one of them — the example is
-    built from their id, so a heavy rower's example is a heavy rower's numbers.
-    Null for anyone not on the (still mock) roster: they get "nothing yet".
-  */
-  const demoId = useMemo(() => rosterIdForName(card?.name), [card]);
 
   // Who they are. Athlete-wide, so once.
   useEffect(() => {
@@ -113,23 +90,6 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
     };
   }, [athleteId]);
 
-  // Their calendar, one month at a time.
-  useEffect(() => {
-    if (loading) return;
-    let active = true;
-    (async () => {
-      const from = toISO(new Date(view.y, view.m, 1));
-      const to = toISO(new Date(view.y, view.m + 1, 0));
-      const rows = await fetchLogsInRange(athleteId, from, to);
-      if (!active) return;
-      const example = rows.length === 0 && !!demoId;
-      setLogs(example ? demoAthleteLogs(demoId!, view.y, view.m) : rows);
-      setExampleLogs(example);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [athleteId, view, demoId, loading]);
 
   /* The month grid, its dots, its totals and its month arrows all lived here.
      They are gone: the Calendar card opens the athlete's REAL calendar screen
@@ -275,12 +235,12 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
       {/* ── the three screens ── */}
       {openScreen === "stats" && (
         <AthleteWindow name={who} title="Statistics" onClose={() => setOpenScreen(null)}>
-          <AthleteStats athleteId={athleteId} demo={exampleLogs ? logs : undefined} />
+          <AthleteStats athleteId={athleteId} />
         </AthleteWindow>
       )}
       {openScreen === "workouts" && (
         <AthleteWindow name={who} title="Past workouts" showTitle={false} onClose={() => setOpenScreen(null)}>
-          <AthleteWorkouts athleteId={athleteId} demo={exampleLogs ? logs : undefined} />
+          <AthleteWorkouts athleteId={athleteId} />
         </AthleteWindow>
       )}
       {openScreen === "calendar" && (

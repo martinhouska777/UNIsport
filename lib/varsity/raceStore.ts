@@ -10,7 +10,6 @@
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { saveFailureOf, type SaveFailure } from "@/lib/saveFailure";
 import type { RaceDay, RacePiece } from "./racePieces";
-import { isDemoAccount, inDemoSeason, readEdit, writeEdit } from "./demoSeason";
 
 const LOCAL = "varsityRaces";
 
@@ -32,19 +31,7 @@ function saveLocal(days: RaceDay[]) {
 }
 
 /** Every session that has race pieces, newest first. */
-/* The demo account's race days on the demo season's practices stay in the tab
-   (lib/varsity/demoSeason.ts): the real team never sees a race on a day it
-   has no boats. */
-const DEMO_RACES = "demoSeasonRaces";
-const demoRaces = () => readEdit<RaceDay[]>(DEMO_RACES) ?? [];
-
 export async function fetchRaceDays(): Promise<RaceDay[]> {
-  const real = await fetchRealRaceDays();
-  if (!(await isDemoAccount())) return real;
-  return [...demoRaces(), ...real.filter((d) => !inDemoSeason(d.dayKey))];
-}
-
-async function fetchRealRaceDays(): Promise<RaceDay[]> {
   if (!hasSupabaseEnv()) return loadLocal();
   const supabase = createClient();
   const { data, error } = await supabase
@@ -63,13 +50,6 @@ async function fetchRealRaceDays(): Promise<RaceDay[]> {
     time is the row rewritten. Null when it saved; otherwise WHY it did not
     (lib/saveFailure.ts), so the screen can say what actually happened. */
 export async function writeRaceDay(day: RaceDay): Promise<SaveFailure | null> {
-  if (inDemoSeason(day.dayKey) && (await isDemoAccount())) {
-    writeEdit(DEMO_RACES, [
-      { ...day, updatedAt: new Date().toISOString() },
-      ...demoRaces().filter((d) => d.dayKey !== day.dayKey),
-    ]);
-    return null;
-  }
   if (!hasSupabaseEnv()) {
     const rest = loadLocal().filter((d) => d.dayKey !== day.dayKey);
     saveLocal([{ ...day, updatedAt: new Date().toISOString() }, ...rest]);
@@ -88,10 +68,6 @@ export async function saveRaceDay(day: RaceDay): Promise<boolean> {
 }
 
 export async function removeRaceDay(dayKey: string): Promise<SaveFailure | null> {
-  if (inDemoSeason(dayKey) && (await isDemoAccount())) {
-    writeEdit(DEMO_RACES, demoRaces().filter((d) => d.dayKey !== dayKey));
-    return null;
-  }
   if (!hasSupabaseEnv()) {
     saveLocal(loadLocal().filter((d) => d.dayKey !== dayKey));
     return null;

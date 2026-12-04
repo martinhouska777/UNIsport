@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAppState } from "@/components/AppState";
+import { varsityFirstHome } from "@/lib/varsity/invites";
 import ThemeProvider from "@/components/ThemeProvider";
 import LoadingGate from "@/components/LoadingGate";
 import BottomNav from "@/components/BottomNav";
@@ -22,7 +23,7 @@ import { appTour } from "@/lib/tour";
 import { getUniversity, neutralTheme } from "@/lib/themes";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { ready, loggedIn, studentReady, universityKey, userId } = useAppState();
+  const { ready, loggedIn, studentReady, varsityReady, universityKey, userId } = useAppState();
   // Before the school's opening morning, a finished student waits on /opening.
   const door = useDoor();
   const router = useRouter();
@@ -44,11 +45,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     if (!loggedIn) router.replace("/");
     // These tabs ARE the student side, so they need the student setup. A rower
-    // who only did the varsity setup lands here by choosing "Student" in the
-    // mode switcher, and onboarding is exactly what they asked for.
-    else if (!studentReady) router.replace("/onboarding");
+    // who came in through a team link (the installed app opens on /match) goes
+    // to Varsity instead; choosing "Student" in the mode switcher still goes
+    // straight to the onboarding.
+    else if (!studentReady) router.replace(varsityFirstHome(varsityReady) ?? "/onboarding");
     else if (door.closed) router.replace("/opening");
-  }, [ready, loggedIn, studentReady, door.closed, router]);
+  }, [ready, loggedIn, studentReady, varsityReady, door.closed, router]);
 
   /*
     THE APP OPENS ON MATCH (owner, 2026-10-03). New installs get that from the

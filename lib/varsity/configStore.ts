@@ -11,7 +11,6 @@
   Every read therefore falls back to defaultConfig() rather than failing.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { isDemoAccount } from "./demoSeason";
 import { defaultConfig, type TrainingConfig } from "./trainingConfig";
 
 const LOCAL_KEY = "varsityTrainingConfig";
@@ -105,8 +104,6 @@ export async function saveTrainingConfig(
   teamId: string | null,
   cfg: TrainingConfig,
 ): Promise<{ error?: string }> {
-  // lib/varsity/demoSeason.ts: the demo account never changes the team's settings.
-  if (await isDemoAccount()) return {};
   if (!teamId || !hasSupabaseEnv()) {
     saveLocal(cfg);
     return {};

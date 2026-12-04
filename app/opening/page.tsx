@@ -14,6 +14,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppState";
+import { varsityFirstHome } from "@/lib/varsity/invites";
 import { useDoor } from "@/components/useDoor";
 import ThemeProvider from "@/components/ThemeProvider";
 import LoadingGate from "@/components/LoadingGate";
@@ -23,15 +24,15 @@ import { openingDayLabel } from "@/lib/opening";
 
 export default function OpeningPage() {
   const router = useRouter();
-  const { ready, loggedIn, studentReady, universityKey, logout } = useAppState();
+  const { ready, loggedIn, studentReady, varsityReady, universityKey, logout } = useAppState();
   const { checking, closed } = useDoor();
 
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) router.replace("/");
-    else if (!studentReady) router.replace("/onboarding");
+    else if (!studentReady) router.replace(varsityFirstHome(varsityReady) ?? "/onboarding");
     else if (!checking && !closed) router.replace("/match");
-  }, [ready, loggedIn, studentReady, checking, closed, router]);
+  }, [ready, loggedIn, studentReady, varsityReady, checking, closed, router]);
 
   const uni = getUniversity(universityKey);
   const theme = uni?.theme ?? neutralTheme;

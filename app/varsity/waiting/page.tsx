@@ -17,7 +17,6 @@
 */
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAppState } from "@/components/AppState";
 import ThemeProvider from "@/components/ThemeProvider";
 import LoadingGate from "@/components/LoadingGate";
@@ -25,11 +24,11 @@ import VarsityCrest from "@/components/varsity/VarsityCrest";
 import { useMembership } from "@/components/varsity/useMembership";
 import { VARSITY_HOME } from "@/lib/varsity/theme";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
-import { IconCheck, IconClock } from "@/components/icons";
+import { IconClock } from "@/components/icons";
 
 export default function VarsityWaitingPage() {
   const router = useRouter();
-  const { ready, loggedIn, email, studentReady, logout } = useAppState();
+  const { ready, loggedIn, email, logout } = useAppState();
   const { membership, loading, isMember, isPending, failed, reload } = useMembership();
   const vTheme = useVarsityTheme();
 
@@ -117,26 +116,6 @@ export default function VarsityWaitingPage() {
           Check again
         </button>
 
-        {/* The student side is optional, and this is the natural moment to
-            mention it — not as a fallback, just the other half of the app. */}
-        {!studentReady && (
-          <div className="mt-7 rounded-xl border border-border bg-surface px-4 py-3.5 text-left">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 text-accent">
-                <IconCheck size={15} />
-              </span>
-              <div className="text-[13px] font-medium text-text">
-                While you wait, set up the student side
-              </div>
-            </div>
-            <Link
-              href="/onboarding"
-              className="mt-3 block w-full rounded-lg bg-primary-live py-2.5 text-center text-[12px] font-semibold text-primary-contrast"
-            >
-              Set it up
-            </Link>
-          </div>
-        )}
 
         <button
           type="button"

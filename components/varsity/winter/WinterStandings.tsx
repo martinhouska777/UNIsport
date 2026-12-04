@@ -57,11 +57,12 @@ function Rank({ n, value }: { n: number; value: number }) {
   );
 }
 
-function StandRow({
+export function StandRow({
   rank,
   dot,
   label,
   value,
+  shown,
   you,
   extra,
   onClick,
@@ -71,6 +72,8 @@ function StandRow({
   dot?: string;
   label: string;
   value: number;
+  /** The value as written, when it is not points (Leaderboards: "12.4 km"). */
+  shown?: string;
   you?: boolean;
   extra?: React.ReactNode;
   onClick: () => void;
@@ -90,7 +93,7 @@ function StandRow({
         {label}
         {extra}
       </span>
-      <span className="text-[15px] font-bold tabular-nums text-text">{fmtPoints(value)}</span>
+      <span className="text-[15px] font-bold tabular-nums text-text">{shown ?? fmtPoints(value)}</span>
       {chevron && (
         <span className="text-muted">
           <IconChevronRight size={16} />
@@ -100,7 +103,7 @@ function StandRow({
   );
 }
 
-const ListCard = ({ children }: { children: React.ReactNode }) => (
+export const ListCard = ({ children }: { children: React.ReactNode }) => (
   <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card [&>*+*]:border-t [&>*+*]:border-border">
     {children}
   </div>
@@ -108,7 +111,7 @@ const ListCard = ({ children }: { children: React.ReactNode }) => (
 const Total = ({ v }: { v: number }) => (
   <span className="flex-shrink-0 text-[15px] font-bold tabular-nums text-text">{fmtPoints(v)}</span>
 );
-const Empty = ({ text }: { text: string }) => (
+export const Empty = ({ text }: { text: string }) => (
   <p className="px-4 py-6 text-center text-[15px] text-text">{text}</p>
 );
 

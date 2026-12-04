@@ -18,6 +18,7 @@ import Link from "next/link";
 import { instrumentSerif } from "@/components/landing/fonts";
 import Wordmark from "@/components/landing/Wordmark";
 import { useAppState } from "@/components/AppState";
+import { varsityFirstHome } from "@/lib/varsity/invites";
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { CODE_LENGTH, RESEND_SECONDS, codeError } from "@/lib/emailCode";
 import { isUniversityEmail, UNIVERSITY_EMAIL_MESSAGE } from "@/lib/universityEmail";
@@ -55,7 +56,7 @@ export default function VerifySchoolPage() {
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) router.replace("/login");
-    else if (!needsSchoolEmail) router.replace(readNext() ?? "/onboarding");
+    else if (!needsSchoolEmail) router.replace(readNext() ?? varsityFirstHome(false) ?? "/onboarding");
   }, [ready, loggedIn, needsSchoolEmail, router]);
 
   const send = async () => {
@@ -110,7 +111,7 @@ export default function VerifySchoolPage() {
       setError("Couldn’t confirm the address. Send a new code and try again.");
       return;
     }
-    router.replace(readNext() ?? "/onboarding");
+    router.replace(readNext() ?? varsityFirstHome(false) ?? "/onboarding");
   };
 
   // "Log in with it": out of the Apple account, into the one that owns the address.

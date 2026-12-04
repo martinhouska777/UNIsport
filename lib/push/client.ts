@@ -12,8 +12,6 @@
   clear status rather than throwing, so callers (onboarding, the bell) can carry on.
 */
 
-import { isDemoAccount } from "@/lib/varsity/demoSeason";
-
 export type PushStatus = "granted" | "denied" | "unsupported" | "error";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
@@ -237,17 +235,12 @@ export function notifySquad(input: {
   dayKey?: string;
 }): void {
   if (typeof window === "undefined") return;
-  // The demo account's plan and boats are the coaches' demo season
-  // (lib/varsity/demoSeason.ts): the real team is never told about them.
-  void isDemoAccount().then((demo) => {
-    if (demo) return;
-    void fetch("/api/push/notify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-      keepalive: true,
-    }).catch(() => {});
-  });
+  void fetch("/api/push/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+    keepalive: true,
+  }).catch(() => {});
 }
 
 /*
@@ -275,6 +268,21 @@ export function notifyJoinApproved(athleteId: string): void {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ kind: "join_approved", targetId: athleteId }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+/*
+  Fire-and-forget: you saved a new session, tell the others in your group
+  (owner, 2026-12-04). The database hands over their phones only for a session
+  of yours saved in the last few minutes (db/varsity_groups_2026-12-04.sql).
+*/
+export function notifyGroupLog(logId: string, preview?: string): void {
+  if (typeof window === "undefined") return;
+  void fetch("/api/push/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "group_log", logId, preview }),
     keepalive: true,
   }).catch(() => {});
 }
