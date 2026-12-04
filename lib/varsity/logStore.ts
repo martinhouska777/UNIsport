@@ -7,6 +7,7 @@
   Falls back to localStorage when Supabase env isn't configured.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
+import { isDemoAccount, demoSquadLogs, DEMO_FROM } from "./demoSeason";
 import { deleteLogPhoto, uploadLogPhoto } from "@/lib/varsity/ergPhotos";
 
 export type LogSource = "plan" | "extra";
@@ -224,6 +225,26 @@ export async function fetchLogsInRange(
  * back and nothing else, which is why the squad statistics are console-only.
  */
 export async function fetchSquadLogsInRange(
+  athleteIds: string[],
+  fromIso: string,
+  toIso: string,
+): Promise<Record<string, LogEntry[]>> {
+  const real = await fetchRealSquadLogsInRange(athleteIds, fromIso, toIso);
+  if (!(await isDemoAccount())) return real;
+  /* The demo account's coach screens read the demo season's logs from 19 Oct
+     on (lib/varsity/demoSeason.ts) and the real ones before it. */
+  const out: Record<string, LogEntry[]> = {};
+  for (const id of athleteIds.filter(Boolean)) {
+    const mine = [
+      ...(real[id] ?? []).filter((l) => l.logDate < DEMO_FROM),
+      ...demoSquadLogs(id, fromIso, toIso),
+    ];
+    if (mine.length) out[id] = mine;
+  }
+  return out;
+}
+
+async function fetchRealSquadLogsInRange(
   athleteIds: string[],
   fromIso: string,
   toIso: string,

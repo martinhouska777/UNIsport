@@ -49,6 +49,7 @@ import {
 import { makeSeats, type Boat } from "./coachLineup";
 import { demoTeamPlan } from "./demoWorkouts";
 import { rngFor } from "./teamProfiles";
+import type { LogEntry } from "./logStore";
 
 export const DEMO_SEASON_ON = true;
 export const DEMO_EMAIL = "martinhouska701@gmail.com";
@@ -449,4 +450,75 @@ export function saveDemoLineup(
     status,
     announced: announced === undefined ? (prev?.announced ?? null) : announced,
   });
+}
+
+/* ── What the rowers logged ──────────────────────────────────────────────
+   The team's weekly figures and Full statistics are made of the rowers' own
+   logs, and nobody logged these weeks for real. On the demo account each
+   rower on the team has logged most of the season's sessions so far, the way
+   a real team does (a few missed, distances a little different person to
+   person). Read only by the coach's team screens (logStore →
+   fetchSquadLogsInRange); a rower's own Log is left as it is. */
+function minutesOf(text: string): number | null {
+  const reps = text.match(/(\d+)\s*[x×]\s*(\d+)'/);
+  if (reps) return Number(reps[1]) * Number(reps[2]);
+  const one = text.match(/(\d+)'/);
+  return one ? Number(one[1]) : null;
+}
+function metresOf(text: string): number | null {
+  const reps = text.match(/(\d+)\s*[x×]\s*(\d+)\s*m\b/);
+  if (reps) return Number(reps[1]) * Number(reps[2]);
+  const k = text.match(/(\d+)k\b/);
+  return k ? Number(k[1]) * 1000 : null;
+}
+
+export function demoSquadLogs(athleteId: string, fromIso: string, toIso: string): LogEntry[] {
+  const today = new Date();
+  const todayIso = toISO(today);
+  const { sessions, slots } = season(today);
+  const out: LogEntry[] = [];
+  for (const [key, s] of Object.entries(sessions)) {
+    const p = parseSessionKey(key)!;
+    const iso = toISO(p.date);
+    if (iso < fromIso || iso > toIso || !isoInSeason(iso)) continue;
+    const finished = iso < todayIso || (iso === todayIso && today.getHours() >= (p.period === "AM" ? 10 : 19));
+    if (!finished || s.category === "off") continue;
+    const r = rngFor(athleteId, key);
+    if (r() > 0.86) continue; // not everybody logs everything
+    const slot = slots[key];
+    let minutes: number | null;
+    let metres: number | null = null;
+    if (s.category === "water") {
+      minutes = Math.round((slot?.minutes ?? 60) + (r() - 0.5) * 6);
+      metres = Math.round(((slot?.metres ?? 14000) + (r() - 0.5) * 1500) / 100) * 100;
+    } else if (s.category === "erg") {
+      const m = metresOf(s.description);
+      const t = minutesOf(s.description);
+      const split = 115 + r() * 12; // seconds per 500 m
+      if (m != null && t == null) {
+        metres = m;
+        minutes = Math.round(((m / 500) * (split - 8)) / 60);
+      } else {
+        minutes = t ?? 60;
+        metres = Math.round(((minutes * 60) / split) * 5) * 100;
+      }
+    } else {
+      minutes = s.category === "weights" ? 50 + Math.round(r() * 15) : 45;
+    }
+    out.push({
+      id: `demo-log-${athleteId}-${key}`,
+      logDate: iso,
+      period: p.period,
+      dayKey: key,
+      source: "plan",
+      title: s.description,
+      category: s.category,
+      minutes,
+      metres,
+      split: null,
+      effort: s.intensity === "hard" ? 4 : s.intensity === "UT1" ? 3 : 2,
+      note: "",
+    });
+  }
+  return out.sort((a, b) => a.logDate.localeCompare(b.logDate) || (a.period === "AM" ? -1 : 1));
 }
