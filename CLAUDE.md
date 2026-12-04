@@ -72,7 +72,7 @@ A white-label university fitness PWA. These rules apply to EVERYTHING in this re
   Console, Settings, Groups (`components/varsity/groups/GroupsSetup.tsx`, one row per team
   in `varsity_groups`); athletes open Profile, Leaderboards (People | Groups, week or month,
   distance or time). A new session pushes the rest of your group (`group_log`). Teammates read
-  each other's logs. All of it needs `db/varsity_groups_2026-12-04.sql`, run by the owner.
+  each other's logs. All of it is in `db/varsity_groups_2026-12-04.sql` (applied 2026-12-04).
 - After a UI change, verify in a browser (the owner reviews visually), and keep the
   `text-base`/16px rule on inputs so phones don't auto-zoom.
 
