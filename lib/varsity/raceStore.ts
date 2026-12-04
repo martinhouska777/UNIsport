@@ -58,7 +58,7 @@ export async function writeRaceDay(day: RaceDay): Promise<SaveFailure | null> {
   const supabase = createClient();
   const { error, status } = await supabase
     .from("varsity_race_results")
-    .upsert({ day_key: day.dayKey, pieces: day.pieces, updated_at: new Date().toISOString() }, { onConflict: "day_key" });
+    .upsert({ day_key: day.dayKey, pieces: day.pieces, updated_at: new Date().toISOString() }, { onConflict: "team_id,day_key" });
   return error ? saveFailureOf(error, status) : null;
 }
 

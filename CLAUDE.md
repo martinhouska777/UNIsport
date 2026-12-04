@@ -79,6 +79,11 @@ A white-label university fitness PWA. These rules apply to EVERYTHING in this re
   in `varsity_groups`); athletes open Profile, Leaderboards (People | Groups, week or month,
   distance or time). A new session pushes the rest of your group (`group_log`). Teammates read
   each other's logs. All of it is in `db/varsity_groups_2026-12-04.sql` (applied 2026-12-04).
+- **Each team has its own plan** (2026-12-04): plan blocks, sessions, lineups, race results,
+  results, days out, crew videos and telemetry carry `team_id`, which the database fills from the
+  signed-in person's team (`varsity_my_team()`); day keys are unique per team, you read only your
+  team's rows and only your team's coach writes (`db/varsity_team_scope_2026-12-04.sql`, applied
+  2026-12-04). An upsert on those tables conflicts on `team_id,day_key`, never `day_key` alone.
 - After a UI change, verify in a browser (the owner reviews visually), and keep the
   `text-base`/16px rule on inputs so phones don't auto-zoom.
 
