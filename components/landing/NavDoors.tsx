@@ -1,8 +1,11 @@
 "use client";
 
 /*
-  THE RIGHT-HAND END OF THE TOP BAR — "Log in" and "Join the waitlist",
-  or, for someone who is already signed in, one "Open the app".
+  THE RIGHT-HAND END OF THE TOP BAR: "Log in" and "Join the waitlist", for
+  everybody. Someone already signed in used to get one "Open the app" instead,
+  which left no way to change account (owner, 2026-12-04: "dont have the open
+  the app ... now i cant swap"). Log in here signs the old session out first
+  (/login?switch=1).
 
   THE LOUD BUTTON IS THE WAITLIST (owner, 2026-09-22), not the sign-up it used
   to be. Why is in lib/landingCopy.ts `nav.waitlist`, and the short version is
@@ -28,7 +31,6 @@
   on a door they had already walked through (audit, 2026-09-19).
 */
 import Link from "next/link";
-import { useAppState } from "@/components/AppState";
 import { nav } from "@/lib/landingCopy";
 
 /* The pair's shared shape, so the one button is the same size as the two. */
@@ -47,20 +49,10 @@ const DOOR_CLS =
 const DOOR_TONE = "border-(--color-l-text) bg-l-text text-l-bg";
 
 export default function NavDoors() {
-  const { ready, loggedIn } = useAppState();
-
-  if (ready && loggedIn) {
-    return (
-      <Link href={nav.openAppHref} className={`${DOOR_CLS} ${DOOR_TONE}`}>
-        {nav.openApp}
-      </Link>
-    );
-  }
-
   return (
     <>
       <Link
-        href="/login"
+        href="/login?switch=1"
         /* A phone gives the row to the door (which now says "Get started with
            .edu" in full), so Log in drops its pill there and is a plain text
            link — still 44px tall to tap. */

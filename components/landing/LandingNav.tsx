@@ -9,8 +9,7 @@ import { views, type LandingView } from "@/lib/landingCopy";
 /*
   The top bar: the wordmark, the TABS (Students · Varsity · Coaches · About ·
   Contact — one address each, see `views` in lib/landingCopy.ts), Log in, and
-  the same door as the hero's button (or, once the browser has said the
-  visitor is signed in, one "Open the app" — see NavDoors). The wordmark is the way back to the
+  the same door as the hero's button (see NavDoors). The wordmark is the way back to the
   whole page. (The team-invite way in lives under the hero, next to the
   doors, where a rower holding a link will read it.)
 
@@ -79,9 +78,7 @@ export default function LandingNav({ view = "all" }: { view?: LandingView }) {
             </Link>
           </div>
           <Tabs view={view} className="hidden lg:flex" />
-          {/* Log in + the door — or one "Open the app" for somebody already
-              signed in. Its own client component because only the browser
-              knows which (components/landing/NavDoors.tsx). */}
+          {/* Log in + the door (components/landing/NavDoors.tsx). */}
           <div className="flex items-center gap-2 sm:gap-2.5">
             <NavDoors />
           </div>

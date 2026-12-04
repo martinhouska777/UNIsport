@@ -85,8 +85,32 @@ export default function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { ready, loggedIn, studentReady, varsityReady, rollUniversity } = useAppState();
+  const { ready, loggedIn, studentReady, varsityReady, rollUniversity, logout } = useAppState();
   const router = useRouter();
+
+  /*
+    CHANGING ACCOUNT. The landing's Log in comes as /login?switch=1: whoever is
+    still signed in on this browser is signed out first, so the form shows
+    instead of the old account's app (owner, 2026-12-04: "i was signed as
+    martinhouska 701 ... now i cant swap"). Held until that is done, so the
+    redirect below never acts on the old session.
+  */
+  const [switching, setSwitching] = useState(true);
+  useEffect(() => {
+    if (!ready) return;
+    const wantsSwitch = new URLSearchParams(window.location.search).get("switch") === "1";
+    if (wantsSwitch && loggedIn) {
+      void logout().finally(() => {
+        window.history.replaceState(null, "", "/login");
+        setSwitching(false);
+      });
+    } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- once, after the session is known
+      setSwitching(false);
+    }
+    // Only on the first known session: a sign-in on this page must not be undone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   /*
     Read on the SERVER as well (Next hands the page the query), so the first
@@ -124,7 +148,7 @@ export default function LoginPage({
   }, [resendIn]);
 
   useEffect(() => {
-    if (!ready || !loggedIn || settingPassword) return;
+    if (!ready || !loggedIn || settingPassword || switching) return;
     /*
       An invite link sends people here as /login?next=/join/<code> so they land
       back on the invite once they're signed in. Read straight off the URL
@@ -146,7 +170,7 @@ export default function LoginPage({
     else if (studentReady) router.replace("/match");
     else if (varsityReady) router.replace(VARSITY_HOME);
     else router.replace(varsityFirstHome(false) ?? "/onboarding");
-  }, [ready, loggedIn, studentReady, varsityReady, router, settingPassword]);
+  }, [ready, loggedIn, studentReady, varsityReady, router, settingPassword, switching]);
 
   /*
     "Get started with .edu" is a promise to a NEW student, so every button that

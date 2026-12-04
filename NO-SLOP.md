@@ -169,6 +169,11 @@ own words, the date. Newest at the bottom of each part.
     student onboarding, not by the installed app opening on Match and not by a "set up the
     student side" offer on the waiting screen. The student side comes later. (2026-12-04: "make
     it so people from the link sign up straight for varsity and not the student".)
+    The landing has no "Open the app": its Log in always signs out whoever is still signed in on
+    that browser, so you can change account, and a session whose account was deleted signs
+    itself out instead of sending you into an app you can't use. (2026-12-04: "also dont have
+    the open the app i was signed as martinhouska 701 and then you deleted account and now i
+    cant swap and it wants me to go straight to the app".)
 
 ## Coach screens
 

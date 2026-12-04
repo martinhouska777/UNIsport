@@ -219,6 +219,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       try {
         const { data } = await supabase.auth.getSession();
         if (!active) return;
+        /*
+          A SESSION FOR AN ACCOUNT THAT IS GONE. The stored token still reads as
+          signed in after the account is deleted, and everything then sent the
+          browser into an app it could not use, with no way to sign in as
+          someone else (owner, 2026-12-04). The server is asked once: if it
+          says the user no longer exists, the session is dropped. A network
+          failure is not an answer and keeps the session.
+        */
+        if (data.session) {
+          const { data: who, error } = await supabase.auth.getUser();
+          const status = (error as { status?: number } | null)?.status;
+          if (!active) return;
+          if ((error && (status === 401 || status === 403 || status === 404)) || (!error && !who.user)) {
+            await supabase.auth.signOut({ scope: "local" });
+            if (!active) return;
+            setSession(null);
+            return;
+          }
+        }
         setSession(data.session);
         if (data.session) await refreshOnboarded(data.session.user.id);
       } finally {
