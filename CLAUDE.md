@@ -29,6 +29,12 @@ A white-label university fitness PWA. These rules apply to EVERYTHING in this re
 - GitHub remote IS connected: https://github.com/martinhouska777/UNIsport (branch `main`).
   Push after each step so Vercel auto-deploys.
 
+## 3b. Apply every database change yourself (owner, 2026-12-04)
+- A new or changed `db/*.sql` file is run on the live database in the same pass as the code,
+  never handed to the owner to run: `DATABASE_URL` from `.env.local` with the `pg` package
+  (install it in the scratchpad if `node_modules` lacks it), then check the tables, policies
+  and functions are there. The owner: "YOU RUN IT", "ALWAYS APPLY THE DATABASES FROM NOW".
+
 ## 4. Build in small slices
 - After each slice: STOP, explain in plain English what was built and how to look at
   it in the browser, and WAIT for the owner's review before continuing.
