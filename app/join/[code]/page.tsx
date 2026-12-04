@@ -173,11 +173,6 @@ export default function JoinWithCodePage() {
       {preview?.valid && ready && loggedIn && varsityReady && !shown && (
         <>
           <h1 className="font-display text-3xl text-l-text">Join {teamName}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-l-text-2">
-            {preview.autoApprove
-              ? "You'll get access to the team's training as soon as you join."
-              : "Your captain gets a request and lets you in. You'll see the team's training once they do."}
-          </p>
           <p className="mt-4 rounded-xl border border-l-line bg-l-surface px-4 py-3 text-xs text-l-text-2">
             Joining as <span className="text-l-text">{email}</span>
           </p>
@@ -209,9 +204,6 @@ export default function JoinWithCodePage() {
       {shown?.status === "approved" && (
         <>
           <h1 className="font-display text-3xl text-l-text">You&apos;re in</h1>
-          <p className="mt-3 text-sm leading-relaxed text-l-text-2">
-            Welcome to {teamName}.
-          </p>
           <Link
             href={VARSITY_HOME}
             className="mt-8 inline-block w-full rounded-full bg-l-varsity-glow px-5 py-3 text-sm font-semibold text-l-varsity-ink"
