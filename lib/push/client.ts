@@ -12,6 +12,8 @@
   clear status rather than throwing, so callers (onboarding, the bell) can carry on.
 */
 
+import { isDemoAccount } from "@/lib/varsity/demoSeason";
+
 export type PushStatus = "granted" | "denied" | "unsupported" | "error";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
@@ -235,12 +237,17 @@ export function notifySquad(input: {
   dayKey?: string;
 }): void {
   if (typeof window === "undefined") return;
-  void fetch("/api/push/notify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-    keepalive: true,
-  }).catch(() => {});
+  // The demo account's plan and boats are the coaches' demo season
+  // (lib/varsity/demoSeason.ts): the real team is never told about them.
+  void isDemoAccount().then((demo) => {
+    if (demo) return;
+    void fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      keepalive: true,
+    }).catch(() => {});
+  });
 }
 
 /*

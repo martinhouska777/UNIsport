@@ -68,6 +68,12 @@ A white-label university fitness PWA. These rules apply to EVERYTHING in this re
   getunisport.com/match (`capacitor.config.ts`), so a push to `main` updates it too.
   Icon and launch screen come from `node mockups/logo/_icons.mjs --ios`. Built on a
   Mac or a cloud Mac only; after changing `capacitor.config.ts` run `npx cap sync ios`.
+- **The coaches' demo season** (2026-12-04): signed in as martinhouska701@gmail.com,
+  Varsity shows a made-up HUBC Winter 2026 block (19 Oct to 20 Dec), a January training
+  trip draft and boats for every water session up to tomorrow, from
+  `lib/varsity/demoSeason.ts`. Nothing is stored; that account's saves stay in the tab
+  and its publishes send no push. Everyone else sees the real data. Off:
+  `DEMO_SEASON_ON = false`.
 - After a UI change, verify in a browser (the owner reviews visually), and keep the
   `text-base`/16px rule on inputs so phones don't auto-zoom.
 

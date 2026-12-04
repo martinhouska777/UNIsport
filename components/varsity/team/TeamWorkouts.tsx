@@ -81,6 +81,7 @@ import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import WorkoutBoard from "@/components/varsity/team/WorkoutBoard";
 import { fetchPlan } from "@/lib/varsity/planStore";
+import { isDemoAccount, inDemoSeason } from "@/lib/varsity/demoSeason";
 import { demoTeamPlan } from "@/lib/varsity/demoWorkouts";
 import { fetchResults, type TeamResult } from "@/lib/varsity/resultsStore";
 import { onTheWater, teamWorkouts, type TeamWorkout } from "@/lib/varsity/teamBoard";
@@ -275,8 +276,17 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
       // Which types may carry a board is the coach's setting, so the plan is
       // read alongside the squad's config (the rowing default until it loads,
       // or for a squad that never opened Settings).
-      const [plan, cfg] = await Promise.all([fetchPlan(), fetchTrainingConfig(teamId)]);
-      const list = teamWorkouts(plan.sessions, cfg);
+      const [plan, cfg, demoAccount] = await Promise.all([
+        fetchPlan(),
+        fetchTrainingConfig(teamId),
+        isDemoAccount(),
+      ]);
+      /* On the demo account the plan from 19 Oct on is the coaches' demo
+         season (lib/varsity/demoSeason.ts): its erg tests are the worked
+         example's own, so they are drawn by the example below, with results. */
+      const list = teamWorkouts(plan.sessions, cfg).filter(
+        (w) => !(demoAccount && inDemoSeason(w.dayKey)),
+      );
       if (!active) return;
       setPlanSessions(plan.sessions);
 
