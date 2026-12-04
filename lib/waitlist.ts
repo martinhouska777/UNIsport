@@ -87,7 +87,7 @@ export const waitlist = {
    The bio link is the bare address, which is what looks trustworthy in a
    profile; the tagged links are for places the URL is never shown, like a
    story sticker. Add a line here to start tracking a new place. */
-export const WAITLIST_SOURCES = ["ig", "ig-story", "tiktok", "site"] as const;
+export const WAITLIST_SOURCES = ["ig", "ig-story", "tiktok", "site", "varsity"] as const;
 export type WaitlistSource = (typeof WAITLIST_SOURCES)[number];
 
 export function waitlistSource(raw: string | null | undefined): WaitlistSource | null {

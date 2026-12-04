@@ -35,6 +35,7 @@ import Button from "@/components/ui/Button";
 import { AppRows, LegalRows } from "@/components/settings/CommonRows";
 import DeleteAccount from "@/components/settings/DeleteAccount";
 import StudentWaitlistRow from "@/components/settings/StudentWaitlistRow";
+import StudentWaitlistRow from "@/components/settings/StudentWaitlistRow";
 import {
   Group,
   ProfileCard,
@@ -124,6 +125,10 @@ export default function VarsitySettings() {
               href={can.buildPlan(role) ? "/varsity/coach/plan" : "/varsity/coach/team"}
             />
           )}
+        </Group>
+
+        <Group>
+          <StudentWaitlistRow />
         </Group>
 
         <Group>
