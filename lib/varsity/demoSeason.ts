@@ -505,7 +505,8 @@ export function demoSquadLogs(athleteId: string, fromIso: string, toIso: string)
       const m = metresOf(s.description);
       const t = minutesOf(s.description);
       const split = 115 + r() * 12; // seconds per 500 m
-      if (m != null && t == null) {
+      // A distance in the name is the piece ("4×2000m, 5' rest"); the minutes are rest.
+      if (m != null) {
         metres = m;
         minutes = Math.round(((m / 500) * (split - 8)) / 60);
       } else {
