@@ -457,8 +457,8 @@ export function saveDemoLineup(
    logs, and nobody logged these weeks for real. On the demo account each
    rower on the team has logged most of the season's sessions so far, the way
    a real team does (a few missed, distances a little different person to
-   person). Read only by the coach's team screens (logStore →
-   fetchSquadLogsInRange); a rower's own Log is left as it is. */
+   person). logStore adds them to what it reads, for every session a rower
+   has no real log for; a demo log can't be changed or deleted. */
 function minutesOf(text: string): number | null {
   const reps = text.match(/(\d+)\s*[x×]\s*(\d+)'/);
   if (reps) return Number(reps[1]) * Number(reps[2]);
@@ -471,6 +471,8 @@ function metresOf(text: string): number | null {
   const k = text.match(/(\d+)k\b/);
   return k ? Number(k[1]) * 1000 : null;
 }
+
+export const DEMO_LOG_PREFIX = "demo-log-";
 
 export function demoSquadLogs(athleteId: string, fromIso: string, toIso: string): LogEntry[] {
   const today = new Date();
@@ -506,7 +508,7 @@ export function demoSquadLogs(athleteId: string, fromIso: string, toIso: string)
       minutes = s.category === "weights" ? 50 + Math.round(r() * 15) : 45;
     }
     out.push({
-      id: `demo-log-${athleteId}-${key}`,
+      id: `${DEMO_LOG_PREFIX}${athleteId}-${key}`,
       logDate: iso,
       period: p.period,
       dayKey: key,

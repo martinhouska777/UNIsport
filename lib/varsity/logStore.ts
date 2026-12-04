@@ -7,7 +7,7 @@
   Falls back to localStorage when Supabase env isn't configured.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { isDemoAccount, demoSquadLogs, DEMO_FROM } from "./demoSeason";
+import { isDemoAccount, demoSquadLogs, DEMO_LOG_PREFIX } from "./demoSeason";
 import { deleteLogPhoto, uploadLogPhoto } from "@/lib/varsity/ergPhotos";
 
 export type LogSource = "plan" | "extra";
@@ -199,6 +199,15 @@ export async function fetchLogsInRange(
   toIso: string,
 ): Promise<LogEntry[]> {
   if (!athleteId) return [];
+  const real = await fetchRealLogsInRange(athleteId, fromIso, toIso);
+  return (await isDemoAccount()) ? withDemoLogs(real, athleteId, fromIso, toIso) : real;
+}
+
+async function fetchRealLogsInRange(
+  athleteId: string,
+  fromIso: string,
+  toIso: string,
+): Promise<LogEntry[]> {
   if (!hasSupabaseEnv()) {
     return loadLocal(athleteId).filter((l) => l.logDate >= fromIso && l.logDate <= toIso);
   }
@@ -231,18 +240,27 @@ export async function fetchSquadLogsInRange(
 ): Promise<Record<string, LogEntry[]>> {
   const real = await fetchRealSquadLogsInRange(athleteIds, fromIso, toIso);
   if (!(await isDemoAccount())) return real;
-  /* The demo account's coach screens read the demo season's logs from 19 Oct
-     on (lib/varsity/demoSeason.ts) and the real ones before it. */
+  /* On the demo account the coach screens also read the demo season's logs
+     (lib/varsity/demoSeason.ts). */
   const out: Record<string, LogEntry[]> = {};
   for (const id of athleteIds.filter(Boolean)) {
-    const mine = [
-      ...(real[id] ?? []).filter((l) => l.logDate < DEMO_FROM),
-      ...demoSquadLogs(id, fromIso, toIso),
-    ];
+    const mine = withDemoLogs(real[id] ?? [], id, fromIso, toIso);
     if (mine.length) out[id] = mine;
   }
   return out;
 }
+
+/* A rower's real logs, plus the demo season's for every session they have no
+   real log for (lib/varsity/demoSeason.ts). Demo account only. */
+function withDemoLogs(real: LogEntry[], athleteId: string, fromIso: string, toIso: string): LogEntry[] {
+  const logged = new Set(real.map((l) => l.dayKey).filter(Boolean));
+  return [...real, ...demoSquadLogs(athleteId, fromIso, toIso).filter((l) => !logged.has(l.dayKey))].sort(
+    (a, b) => a.logDate.localeCompare(b.logDate),
+  );
+}
+
+/* A demo season log has no row: changing or deleting one changes nothing. */
+const isDemoLog = (id: string) => id.startsWith(DEMO_LOG_PREFIX);
 
 async function fetchRealSquadLogsInRange(
   athleteIds: string[],
@@ -369,6 +387,7 @@ export async function updateLog(
   id: string,
   draft: LogDraft,
 ): Promise<SaveResult> {
+  if (isDemoLog(id)) return { id };
   if (!hasSupabaseEnv()) {
     const all = loadLocal(athleteId);
     const idx = all.findIndex((l) => l.id === id);
@@ -388,6 +407,7 @@ export async function updateLog(
   leaves the log saved without it — a missing picture is never a failed save.
 */
 export async function attachLogPhoto(athleteId: string, logId: string, dataUrl: string): Promise<void> {
+  if (isDemoLog(logId)) return;
   const path = await uploadLogPhoto(athleteId, logId, dataUrl);
   if (!path) return;
   const supabase = createClient();
@@ -397,7 +417,7 @@ export async function attachLogPhoto(athleteId: string, logId: string, dataUrl: 
 
 /* Take a log's photo off: the file, and the row's pointer to it. */
 export async function detachLogPhoto(athleteId: string, logId: string): Promise<void> {
-  if (!hasSupabaseEnv()) return;
+  if (!hasSupabaseEnv() || isDemoLog(logId)) return;
   await deleteLogPhoto(athleteId, logId);
   const supabase = createClient();
   const { error } = await supabase.from("varsity_logs").update({ photo_path: null }).eq("id", logId);
@@ -406,6 +426,7 @@ export async function detachLogPhoto(athleteId: string, logId: string): Promise<
 
 /* ── Delete a log ── */
 export async function deleteLog(athleteId: string, id: string): Promise<{ error?: string }> {
+  if (isDemoLog(id)) return {};
   if (!hasSupabaseEnv()) {
     saveLocal(athleteId, loadLocal(athleteId).filter((l) => l.id !== id));
     return {};
