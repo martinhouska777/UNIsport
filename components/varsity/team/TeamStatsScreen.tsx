@@ -118,6 +118,7 @@ import {
   type TeamRange,
 } from "@/lib/varsity/teamStats";
 import { GAP } from "@/lib/gap";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 /* ONE frozen empty map, shared. A fresh `{}` per render would be a new
    dependency every render, and the whole window would be rebuilt each time. */
@@ -138,6 +139,7 @@ const toneClass: Record<StatTone, string> = {
 };
 
 export default function TeamStatsScreen({ onClose }: { onClose: () => void }) {
+  useRoster();
   const vTheme = useVarsityTheme();
   const { units } = useUnits();
   const now = useMemo(() => new Date(), []);

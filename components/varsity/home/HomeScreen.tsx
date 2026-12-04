@@ -15,11 +15,10 @@ import ThemeProvider from "@/components/ThemeProvider";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { fetchPlan } from "@/lib/varsity/planStore";
 import { fetchTodayLineups } from "@/lib/varsity/lineupStore";
-import { claimRosterSeat, fetchSeatIdentity, type SeatIdentity } from "@/lib/varsity/athleteProfile";
+import { fetchSeatIdentity, type SeatIdentity } from "@/lib/varsity/athleteProfile";
 import LineupBoatCard, { isMyBoat } from "@/components/varsity/LineupBoatCard";
 import KindTag from "@/components/varsity/KindTag";
 import UploadVideoSheet from "@/components/varsity/UploadVideoSheet";
-import ClaimSeatSheet from "@/components/varsity/ClaimSeatSheet";
 import StillOutCard from "@/components/varsity/home/StillOutCard";
 import { driveConfigured, driveFolderLink } from "@/lib/varsity/drive";
 import { fetchNote, type CoachNote } from "@/lib/varsity/notesStore";
@@ -57,8 +56,8 @@ import {
   IconPlus,
   IconPencil,
   IconVideo,
-  IconUser,
 } from "@/components/icons";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 /*
   NO STATE BADGE ON A SESSION CARD AT ALL (owner, 2026-09-22).
@@ -958,32 +957,6 @@ function CoachNoteCard({ note, coach }: { note: string; coach: string }) {
   );
 }
 
-/*
-  CLAIM YOUR SEAT — the card an UNCLAIMED athlete sees until they pick their
-  name on the team list. Without it a published boat cannot know which seat
-  is theirs, so the whole lineup section below stays empty and looks exactly
-  like "nothing published". It sits under the greeting because it is the one
-  thing standing between this person and the answer they open the app for.
-  Gone the moment a name is picked (see ClaimSeatSheet).
-*/
-function ClaimSeatCard({ onOpen }: { onOpen: () => void }) {
-  return (
-    <div className="px-3 pt-3">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-xl border border-primary-line bg-primary-tint px-3.5 py-3 text-left"
-      >
-        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary text-primary-contrast">
-          <IconUser size={15} />
-        </span>
-        <span className="min-w-0 flex-1 text-[14px] font-semibold leading-tight text-text">Which of these is you?</span>
-        <IconChevronRight size={16} className="flex-shrink-0 text-muted" />
-      </button>
-    </div>
-  );
-}
-
 /* ─── Empty state (no published plan for this week) ─── */
 function EmptyHome() {
   return (
@@ -1001,6 +974,7 @@ function EmptyHome() {
 }
 
 function HomeScreenInner() {
+  useRoster();
   const { userId } = useAppState();
   /*
     ARRIVED FROM A LINEUP PUSH? The notification links to /varsity/home?d=<date>
@@ -1016,10 +990,8 @@ function HomeScreenInner() {
   const [loading, setLoading] = useState(true);
   // null = still loading. Otherwise the note and who signed it (see notesStore).
   const [note, setNote] = useState<CoachNote | null>(null);
-  // Who I am to a boat: my name, and the roster seat I claimed (null until I
-  // pick one). Both decide "your seat"; the id wins whenever it is set.
+  // Who I am to a boat: my account, which is my seat id on the team.
   const [me, setMe] = useState<SeatIdentity | null>(null);
-  const [claimOpen, setClaimOpen] = useState(false);
 
   /*
     WHICH DAY the middle of the page is showing, as an index into the block's
@@ -1109,21 +1081,6 @@ function HomeScreenInner() {
     };
   }, [onToday, viewDay, me]);
 
-  /*
-    PICKED A NAME. Save it, then re-read the boats with the new identity so the
-    seat lights up on the spot — today's from the page, any other day through
-    the effect above (which re-runs because `me` changed).
-  */
-  const claimSeat = async (rosterId: string | null) => {
-    const next = me ? { ...me, rosterId } : { name: "", rosterId };
-    setMe(next);
-    setAwayLineups(null);
-    await claimRosterSeat(userId, rosterId);
-    const today = new Date();
-    const lineups = await fetchTodayLineups((p) => sessionKey(today, p), next);
-    setData((d) => (d ? { ...d, lineups } : d));
-  };
-
   // The coach's note sits at the bottom of the page (shown in every state,
   // even before a plan is published).
   const noteCard =
@@ -1141,26 +1098,9 @@ function HomeScreenInner() {
       </div>
     );
   }
-  // The claim card and its sheet, shown in every loaded state — a squad with no
-  // plan published yet is exactly when a new rower is picking their name.
-  const unclaimed = me !== null && me.rosterId === null;
-  const claimUi = (
-    <>
-      {unclaimed && <ClaimSeatCard onOpen={() => setClaimOpen(true)} />}
-      {claimOpen && (
-        <ClaimSeatSheet
-          current={me?.rosterId ?? null}
-          onClaim={(id) => void claimSeat(id)}
-          onClose={() => setClaimOpen(false)}
-        />
-      )}
-    </>
-  );
-
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-screen-sm pb-6">
-        {claimUi}
         <StillOutCard userId={userId} />
         <EmptyHome />
         {noteCard}
@@ -1222,7 +1162,6 @@ function HomeScreenInner() {
 
   return (
     <div className="mx-auto w-full max-w-screen-sm pb-6">
-      {claimUi}
       <StillOutCard userId={userId} />
       <DriveBar onUpload={() => setUploadOpen(true)} />
       <WeekStrip

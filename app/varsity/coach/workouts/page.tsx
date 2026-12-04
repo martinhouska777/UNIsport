@@ -11,7 +11,9 @@
   TeamWeekStats.tsx).
 */
 import TeamScreen from "@/components/varsity/team/TeamScreen";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 export default function CoachWorkoutsPage() {
+  useRoster();
   return <TeamScreen only="workouts" inConsole />;
 }

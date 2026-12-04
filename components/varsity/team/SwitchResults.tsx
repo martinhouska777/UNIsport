@@ -30,6 +30,7 @@ import RankBadge from "@/components/varsity/team/RankBadge";
 import { rosterById } from "@/lib/varsity/coachLineup";
 import { classTitle, crewTime, formatClock, formatMargin, type RacePiece } from "@/lib/varsity/racePieces";
 import { folkNames, secs, type Switch } from "@/lib/varsity/raceSwitch";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 const fullName = (id: string) => rosterById[id]?.name;
 
@@ -87,6 +88,7 @@ export default function SwitchResults({
   /** The switch to outline, by its place in `switches`. */
   focus?: number;
 }) {
+  useRoster();
   const focused = useRef<HTMLDivElement>(null);
   useEffect(() => {
     focused.current?.scrollIntoView({ block: "center" });

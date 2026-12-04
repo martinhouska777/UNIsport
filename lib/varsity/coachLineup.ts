@@ -143,114 +143,54 @@ export type Athlete = {
 };
 
 /*
-  THE SQUAD, in ONE flat list — the real one, as it is written on the coach's
-  own lineup sheet (owner, 2026-09-21: the app is being shown to the coaches,
-  and a crew they do not recognise tells them nothing). It had been replaced by
-  invented names for the public landing-page screenshots; those shots are
-  already taken, and the ids never changed with them, so this is the same
-  roster it always was with its names back.
+  THE SQUAD: the people who really joined the team, nobody else (owner,
+  2026-12-04: "delete the people in the team like Cameron Beyki ... we are
+  doing it for real"). It was the HUBC lineup sheet typed in by hand, and a
+  rower had to pick which of those names was them. Now an athlete's id IS their
+  account id, their name is the one they set, and their side and rower or cox
+  come from their own athlete setup, so there is nothing to pick.
 
-  The IDS ARE STABLE KEYS: every saved boat lineup and every seeded row in db/
-  refers to a seat by one of these, so a name may be corrected but an id may
-  not be re-keyed. `martin-houska` is the owner's own seat, which the demo
-  account claims through `data.varsity.rosterId` (lib/varsity/athleteProfile).
-
-  The list was once arranged by erg/fitness training group (Columns A–D, Bike,
-  UT2, OYO, Rx) — those groups are gone on the owner's call: they are an
-  erg-test artefact, they go stale the week after they are drawn up, and they
-  say nothing about who can sit in which boat. The only thing that sorts an
-  athlete now is their SIDE.
-
-  The sides are a WORKING SPLIT: the squad's sheet does not record who rows
-  which side, so they are set to read half port, half starboard down each boat
-  — twenty-seven of each. Nobody is down as "both" any more (owner,
-  2026-09-21): the eleven who were have each been given one of the two, chosen
-  to keep that split even.
-  A rower's own answer (the side question in /varsity/setup) replaces them the
-  moment these are real accounts. Nobody here is marked out: who is out is a
-  fact about a day, written by the coach from the Lineup pool and kept in
-  lib/varsity/availabilityStore.ts, never on the roster. The coxswains take no
-  side at all.
+  Filled at runtime from the team (loadRoster in lib/varsity/teamCards.ts,
+  through useRoster in lib/varsity/useRoster.ts). The array and the map are
+  changed IN PLACE, so every file that imported them reads the live team, and
+  screens re-render through useRoster when it arrives.
 */
-export const roster: Athlete[] = [
-  // ── Coxswains ──
-  { id: "cate-frerichs", initials: "CF", name: "Cate Frerichs", side: "B", cox: true },
-  { id: "micah-john", initials: "MJ", name: "Micah John", side: "B", cox: true },
-  { id: "iris-hennin", initials: "IH", name: "Iris Hennin", side: "B", cox: true },
-  { id: "nick-yoo", initials: "NY", name: "Nick Yoo", side: "B", cox: true },
-  { id: "nat-toms", initials: "NT", name: "Nat Toms", side: "B", cox: true },
-  { id: "abbi-park", initials: "AP", name: "Abbi Park", side: "B", cox: true },
-  { id: "helena-inzerillo", initials: "HI", name: "Helena Inzerillo", side: "B", cox: true },
-  { id: "miller", initials: "Mi", name: "Miller", side: "B", cox: true },
-  { id: "branco", initials: "Br", name: "Branco", side: "B", cox: true },
-  { id: "grieser", initials: "Gr", name: "Grieser", side: "B", cox: true },
+export const roster: Athlete[] = [];
+export const rosterById: Record<string, Athlete> = {};
 
-  { id: "asante-kiio", initials: "AK", name: "Asante Kiio", side: "P" },
-  { id: "luca-vicino", initials: "LV", name: "Luca Vicino", side: "S" },
-  { id: "marcus-chung", initials: "MC", name: "Marcus Chung", side: "P" },
-  { id: "mason-cruz-abrams", initials: "MCr", name: "Mason Cruz-Abrams", side: "S" },
-  { id: "o-cruz-abrams", initials: "OC", name: "O Cruz-Abrams", side: "P" },
-  { id: "jack-dorney", initials: "JD", name: "Jack Dorney", side: "S" },
-  { id: "alexander-grundy", initials: "AG", name: "Alexander Grundy", side: "P" },
-  { id: "george-farkas", initials: "GF", name: "George Farkas", side: "S" },
-  { id: "sam-gallaudet", initials: "SG", name: "Sam Gallaudet", side: "P" },
-  { id: "martin-houska", initials: "MH", name: "Martin Houska", side: "S" },
-  { id: "marco-gandola", initials: "MG", name: "Marco Gandola", side: "S" },
-  { id: "apostolos-lykomitros", initials: "AL", name: "Apostolos Lykomitros", side: "P" },
-  { id: "tyler-horler", initials: "TH", name: "Tyler Horler", side: "S" },
-  { id: "teddy-plimpton", initials: "TP", name: "Teddy Plimpton", side: "P" },
-  { id: "sam-davidson", initials: "SD", name: "Sam Davidson", side: "S" },
-  { id: "jordan-dykema", initials: "JDy", name: "Jordan Dykema", side: "P" },
+let rosterVersionNo = 0;
+const rosterListeners = new Set<() => void>();
 
-  { id: "jack-hansen-knarhoi", initials: "JH", name: "Jack Hansen-Knarhoi", side: "P" },
-  { id: "owen-finnerty", initials: "OF", name: "Owen Finnerty", side: "S" },
-  { id: "marco-vicino", initials: "MV", name: "Marco Vicino", side: "P" },
-  { id: "pierce-lapham", initials: "PL", name: "Pierce Lapham", side: "S" },
-  { id: "julian-paul", initials: "JP", name: "Julian Paul", side: "S" },
-  { id: "ben-scott", initials: "BS", name: "Ben Scott", side: "P" },
-  { id: "sam-woodgate", initials: "SW", name: "Sam Woodgate", side: "S" },
-  { id: "mike-thomas", initials: "MT", name: "Mike Thomas", side: "P" },
-  { id: "joseph-baker", initials: "JB", name: "Joseph Baker", side: "S" },
-  { id: "adam-cech", initials: "AC", name: "Adam Cech", side: "S" },
-  { id: "alex-sanchez-fretz", initials: "AS", name: "Alex Sanchez-Fretz", side: "P" },
-  { id: "leo-bessler", initials: "LB", name: "Leo Bessler", side: "S" },
-  { id: "joshua-brangan", initials: "JBr", name: "Joshua Brangan", side: "P" },
-  { id: "bob-rawlinson", initials: "BR", name: "Bob Rawlinson", side: "S" },
-  { id: "ben-schnalke", initials: "BSc", name: "Ben Schnalke", side: "P" },
-  { id: "jack-sulger", initials: "JS", name: "Jack Sulger", side: "P" },
-  { id: "elam-hughes", initials: "EH", name: "Elam Hughes", side: "S" },
-  { id: "owen-marcovitz", initials: "OM", name: "Owen Marcovitz", side: "P" },
+/** Replace the squad with the team's members as they are now. */
+export function setRoster(list: Athlete[]) {
+  roster.length = 0;
+  roster.push(...list);
+  for (const k of Object.keys(rosterById)) delete rosterById[k];
+  for (const a of list) rosterById[a.id] = a;
+  rosterVersionNo += 1;
+  rosterListeners.forEach((fn) => fn());
+}
+export function subscribeRoster(fn: () => void): () => void {
+  rosterListeners.add(fn);
+  return () => {
+    rosterListeners.delete(fn);
+  };
+}
+export const rosterVersion = () => rosterVersionNo;
 
-  { id: "will-fowler", initials: "WF", name: "Will Fowler", side: "S" },
-  { id: "kevin-weldon", initials: "KW", name: "Kevin Weldon", side: "S" },
-  { id: "leyth-sousou", initials: "LS", name: "Leyth Sousou", side: "P" },
-  { id: "cameron-beyki", initials: "CB", name: "Cameron Beyki", side: "S" },
-  { id: "max-morehead", initials: "MM", name: "Max Morehead", side: "P" },
-  { id: "george-burney", initials: "GB", name: "George Burney", side: "S" },
-  { id: "alp-karadogan", initials: "AK2", name: "Alp Karadogan", side: "S" },
-  { id: "kynan-tallec-botos", initials: "KT", name: "Kynan Tallec-Botos", side: "P" },
-  { id: "ryan-cornelius", initials: "RC", name: "Ryan Cornelius", side: "S" },
-  { id: "charles-richards", initials: "CR", name: "Charles Richards", side: "P" },
-
-  /* The rowers and coxswains who appear on the squad's own lineup sheet but had
-     never been entered here. Their sheet gives a SURNAME only, so a surname is
-     what they are called — inventing a first name would put a wrong one in front
-     of the people who know them. */
-  { id: "cleugh", initials: "Cl", name: "Cleugh", side: "P" },
-  { id: "elias", initials: "El", name: "Elias", side: "S" },
-  { id: "obyrne", initials: "OB", name: "O'Byrne", side: "P" },
-  { id: "wu", initials: "Wu", name: "Wu", side: "P" },
-  { id: "rabinovitz", initials: "Rb", name: "Rabinovitz", side: "P" },
-  { id: "wolskel", initials: "Wo", name: "Wolskel", side: "P" },
-  { id: "hazen", initials: "Hz", name: "Hazen", side: "S" },
-  { id: "saeed", initials: "Sa", name: "Saeed", side: "S" },
-  { id: "schinnerl", initials: "Sc", name: "Schinnerl", side: "P" },
-  { id: "yu", initials: "Yu", name: "Yu", side: "S" },
-];
-
-export const rosterById: Record<string, Athlete> = Object.fromEntries(
-  roster.map((a) => [a.id, a]),
-);
+/** Resolves once the team's squad has been read (or after `ms`, whichever is first). */
+export function whenRosterLoaded(ms = 4000): Promise<void> {
+  if (rosterVersionNo > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      off();
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    const off = subscribeRoster(done);
+  });
+}
 
 /*
   HOW THE POOL IS FILTERED. Four buttons: All, Port, Starboard, Cox. All is

@@ -68,7 +68,6 @@ import { CurveLegend } from "@/components/varsity/profile/CurveLegend";
 import Dropdown from "@/components/varsity/profile/Dropdown";
 import StatsFullScreen from "@/components/varsity/profile/StatsFullScreen";
 import TrainingMixSheet from "@/components/varsity/profile/TrainingMixSheet";
-import ClaimSeatSheet from "@/components/varsity/ClaimSeatSheet";
 import { sideMeta, COX_COLOR, type Side } from "@/lib/varsity/coachLineup";
 import { fetchPlan } from "@/lib/varsity/planStore";
 import { publishedSessions } from "@/lib/varsity/athleteHome";
@@ -717,7 +716,7 @@ export default function ProfileScreen() {
   */
   const [mixRangeKey, setMixRangeKey] = useState(defaultStatRange);
 
-  type Modal = "status" | "seat" | null;
+  type Modal = "status" | null;
   const [modal, setModal] = useState<Modal>(null);
   /* WHICH personal best is open, if any — the tile that was tapped. */
   const [prPiece, setPrPiece] = useState<string | null>(null);
@@ -1015,18 +1014,6 @@ export default function ProfileScreen() {
                 : (sideLabel(profile.boatRole, profile.side) ?? sideMeta.B.label)}
             </span>
           </div>
-          {/* The prompt to PICK a name stays while there is nothing picked —
-              a published boat cannot mark your seat without it — but on its
-              own line, because it is an ACTION and the lines above are facts. */}
-          {!profile.rosterId && (
-            <button
-              type="button"
-              onClick={() => setModal("seat")}
-              className="mt-1.5 rounded-md border border-primary-line bg-primary-tint px-2 py-1 text-[11px] font-medium text-primary"
-            >
-              Pick your name
-            </button>
-          )}
         </div>
         {/* YOUR STATUS, at the right-hand end of the card. It is the one thing
             on this page that changes week to week. Tap it to change it. */}
@@ -1210,13 +1197,6 @@ export default function ProfileScreen() {
           prs={profile.prs}
           onSave={patchProfile}
           onClose={() => setPrPiece(null)}
-        />
-      )}
-      {modal === "seat" && (
-        <ClaimSeatSheet
-          current={profile.rosterId}
-          onClaim={(rosterId) => patchProfile({ rosterId })}
-          onClose={() => setModal(null)}
         />
       )}
     </div>

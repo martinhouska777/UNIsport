@@ -165,6 +165,16 @@ own words, the date. Newest at the bottom of each part.
     calendar shows their own sessions and photos. The walks keep their example data, which is
     gone when the walk ends. (2026-12-04: "no demo we are doing it for real now just the
     varsity".)
+    For real also means the team is only the people who joined it: no hand-typed roster (the
+    HUBC sheet with Cameron Beyki and the rest), no "Which of these is you?" or "Pick your name",
+    since your account is your place on the team and your boats. A walk's example crew uses
+    made-up names. No tools that were there to test the app either: no Replay athlete setup, no
+    Replay onboarding. What the setup asked (photo, name, class year, sex) is changed in
+    Settings, Edit profile, in Varsity Mode too. The coach's page on a rower has no Past
+    workouts. (2026-12-04: "remove all the features that we had to test the app like replay
+    athletes set up and in setting make it so i can change my name", "delete the people in the
+    team like cameron beyki ... why is there choose your name now we are doing it for real",
+    "the which one of these is you? remove this and also past workouts".)
     Someone who signs up from a team link goes straight into Varsity and is never sent to the
     student onboarding, not by the installed app opening on Match and not by a "set up the
     student side" offer on the waiting screen. The student side comes later. (2026-12-04: "make

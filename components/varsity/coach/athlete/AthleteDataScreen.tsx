@@ -11,7 +11,7 @@
        colours the athlete sees on their own Calendar tab. Tap a day for the
        sessions. This is the part that needed a new database permission
        (db/varsity_coach_reads.sql); everything else was already readable.
-    3. THREE DOORS — Statistics, Past workouts, Calendar — each a screen of
+    3. TWO DOORS — Statistics, Calendar — each a screen of
        its own. NOTHING UNDER THEM (owner, 2026-10-01: "just show statistics,
        calendar and past workouts, don't show the erg results under"): the
        lists of erg and water results posted to the team boards are gone;
@@ -37,10 +37,9 @@ import {
   statusOptions,
   type StatusTone,
 } from "@/lib/varsity/athleteProfile";
-import { IconActivity, IconArrowLeft, IconCalendar, IconClipboard } from "@/components/icons";
+import { IconActivity, IconArrowLeft, IconCalendar } from "@/components/icons";
 import AthleteNote from "@/components/varsity/coach/athlete/AthleteNote";
 import AthleteStats from "@/components/varsity/coach/athlete/AthleteStats";
-import AthleteWorkouts from "@/components/varsity/coach/athlete/AthleteWorkouts";
 import AthleteWindow from "@/components/varsity/coach/athlete/AthleteWindow";
 import CalendarScreen from "@/components/varsity/calendar/CalendarScreen";
 
@@ -74,7 +73,7 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
      the days that made it. The page OPENS ON THE STATISTICS: a coach coming to
      a rower's page is asking how much they have trained, and the calendar is
      where you go when the answer needs explaining. */
-  const [openScreen, setOpenScreen] = useState<"stats" | "workouts" | "calendar" | null>(null);
+  const [openScreen, setOpenScreen] = useState<"stats" | "calendar" | null>(null);
 
   // Who they are. Athlete-wide, so once.
   useEffect(() => {
@@ -206,17 +205,15 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
           Not a switch that swaps the middle of this page: each one opens a
           whole screen of its own with a cross to come back — three long
           things taking turns in one panel is a page you get lost in. They
-          are the end of the page. A COX HAS TWO (owner, 2026-10-01: Past
-          workouts — their erg and water — is "just for athletes"). */}
-      <div className={`mt-6 grid gap-2 ${cox ? "grid-cols-2" : "grid-cols-3"}`}>
+          are the end of the page. Past workouts is gone (owner, 2026-12-04:
+          "remove ... also past workouts"); the Calendar has every session. */}
+      <div className="mt-6 grid grid-cols-2 gap-2">
         {(
           [
             ["stats", "Statistics", <IconActivity key="i" size={18} />],
-            ["workouts", "Past workouts", <IconClipboard key="i" size={18} />],
             ["calendar", "Calendar", <IconCalendar key="i" size={18} />],
           ] as const
         )
-          .filter(([k]) => !(cox && k === "workouts"))
           .map(([k, label, icon]) => (
             <button
               key={k}
@@ -236,11 +233,6 @@ export default function AthleteDataScreen({ athleteId }: { athleteId: string }) 
       {openScreen === "stats" && (
         <AthleteWindow name={who} title="Statistics" onClose={() => setOpenScreen(null)}>
           <AthleteStats athleteId={athleteId} />
-        </AthleteWindow>
-      )}
-      {openScreen === "workouts" && (
-        <AthleteWindow name={who} title="Past workouts" showTitle={false} onClose={() => setOpenScreen(null)}>
-          <AthleteWorkouts athleteId={athleteId} />
         </AthleteWindow>
       )}
       {openScreen === "calendar" && (

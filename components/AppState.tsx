@@ -16,7 +16,7 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { clearOnboardingDraft, type OnboardingProfile } from "@/lib/onboarding";
+import { type OnboardingProfile } from "@/lib/onboarding";
 import { getUniversity, LIVE_UNIVERSITY } from "@/lib/themes";
 import { needsSchoolAddress, universityForEmail } from "@/lib/universityEmail";
 import { usePathname, useRouter } from "next/navigation";
@@ -92,14 +92,6 @@ type AppState = {
     varsity?: Partial<VarsityAthleteProfile>;
     units?: Partial<Units>;
   }) => Promise<SaveFailure | null>; // null = saved; otherwise why it was not
-  resetOnboarding: () => Promise<void>; // temporary dev helper to replay onboarding
-  /*
-    Replay the SHORT ATHLETE SETUP. Sends you back through /varsity/setup —
-    in THIS session only: nothing is written until the setup screen saves, so
-    the squad you are on, your logs, your personal bests and your record all
-    stay exactly as they were if you leave halfway or the save fails.
-  */
-  resetVarsitySetup: () => Promise<void>;
 };
 
 // The school for an address we don't recognise — an older account on a personal
@@ -115,13 +107,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [studentReady, setStudentReady] = useState(false);
   const [varsityReady, setVarsityReady] = useState(false);
-  /*
-    Replaying the athlete setup, in this session. The database's flag is left
-    alone until the replay SAVES (resetVarsitySetup below), so a re-read of it
-    — every auth event runs one — must not wave the athlete past the setup
-    screen they asked to see.
-  */
-  const replayingSetup = useRef(false);
   /*
     Whose setup flags are already loaded — see the auth listener below. Once
     they are, another sign-in event for the SAME account is only the browser
@@ -205,7 +190,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // as a brand-new account.
     if (error) return;
     setStudentReady(!!data?.onboarding_completed);
-    setVarsityReady(!replayingSetup.current && !!data?.varsity_setup_completed);
+    setVarsityReady(!!data?.varsity_setup_completed);
     flagsFor.current = userId;
   };
 
@@ -317,7 +302,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setStudentReady(false);
     setVarsityReady(false);
     flagsFor.current = null;
-    replayingSetup.current = false;
     // The squad answer is remembered per account (lib/varsity/membership); drop
     // it so the next person to sign in on this browser is asked afresh.
     clearMembershipCache();
@@ -431,36 +415,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return saveFailureOf(error, status);
       }
     }
-    replayingSetup.current = false;
     setVarsityReady(true);
     return null;
-  };
-
-  const resetOnboarding = async () => {
-    if (supabase && session) {
-      await supabase
-        .from("profiles")
-        .update({ onboarding_completed: false })
-        .eq("id", session.user.id);
-    }
-    // Replaying onboarding means starting it over, so the half-finished answers
-    // the flow remembers must go too — otherwise it resumes on the last screen.
-    clearOnboardingDraft();
-    setStudentReady(false);
-  };
-
-  /*
-    The varsity twin of the above — but it writes NOTHING (audit,
-    2026-09-27). It used to clear varsity_setup_completed in the database
-    first, so a setup save that then failed left the account marked as never
-    set up, and the next launch sent the athlete back through it. Now the
-    replay is this session's: the flag in the database stays true until the
-    setup screen saves (which sets it again), and quitting halfway — or
-    reloading — leaves the record exactly as it was.
-  */
-  const resetVarsitySetup = async () => {
-    replayingSetup.current = true;
-    setVarsityReady(false);
   };
 
   /*
@@ -495,8 +451,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         logout,
         saveOnboarding,
         saveVarsitySetup,
-        resetOnboarding,
-        resetVarsitySetup,
       }}
     >
       {children}

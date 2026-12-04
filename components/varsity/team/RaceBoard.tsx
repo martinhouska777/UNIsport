@@ -98,6 +98,7 @@ import { saveFailureDetail, type SaveFailure } from "@/lib/saveFailure";
 import SaveState from "@/components/varsity/coach/SaveState";
 import RankBadge from "@/components/varsity/team/RankBadge";
 import TimeSheet from "@/components/varsity/team/TimeSheet";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 const COMBINED = "combined";
 const SWITCHES = "switches";
@@ -195,6 +196,7 @@ export default function RaceBoard({
   onDeleted: () => void;
   onClose: () => void;
 }) {
+  useRoster();
   const [picked, setTab] = useState<string>(openOnSwitches ? SWITCHES : (day.pieces[0]?.id ?? COMBINED));
   /* Opened on Switches, the tab row starts scrolled to its end, so the tab
      that is lit is in sight — on a phone it is past the edge otherwise. */

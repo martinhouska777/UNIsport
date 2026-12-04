@@ -25,7 +25,8 @@ import TeamWeekStats, { useTeamWeek } from "@/components/varsity/team/TeamWeekSt
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
 import { useUnits } from "@/components/useUnits";
 import { formatWeight } from "@/lib/varsity/units";
-import { roster, rosterById, rosterIdForName, sideMeta, COX_COLOR, COX_INK, type Athlete } from "@/lib/varsity/coachLineup";
+import { roster, rosterById, sideMeta, COX_COLOR, COX_INK, type Athlete } from "@/lib/varsity/coachLineup";
+import { useRoster } from "@/lib/varsity/useRoster";
 import {
   fetchAthleteProfile,
   statusOptions,
@@ -424,7 +425,8 @@ export default function TeamScreen({
       active = false;
     };
   }, [tab, teamId]);
-  const myRosterId = me ? (me.profile.rosterId ?? rosterIdForName(me.name)) : null;
+  // A member's id on the team is their account id.
+  const myRosterId = me ? userId : null;
   const viewFor = (athleteId: string): CardView => {
     if (userId && myRosterId === athleteId && me) {
       return { kind: "card", own: true, userId, classYear: me.classYear, profile: me.profile };
@@ -445,8 +447,11 @@ export default function TeamScreen({
     not left off.
   */
   const byName = (a: Athlete, b: Athlete) => a.name.localeCompare(b.name);
-  const rowers = useMemo(() => roster.filter((a) => !a.cox).sort(byName), []);
-  const coxes = useMemo(() => roster.filter((a) => a.cox).sort(byName), []);
+  const rosterNo = useRoster();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the live squad changes with rosterNo
+  const rowers = useMemo(() => roster.filter((a) => !a.cox).sort(byName), [rosterNo]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the live squad changes with rosterNo
+  const coxes = useMemo(() => roster.filter((a) => a.cox).sort(byName), [rosterNo]);
 
   const q = query.trim().toLowerCase();
   const matches = (a: Athlete) => !q || a.name.toLowerCase().includes(q);

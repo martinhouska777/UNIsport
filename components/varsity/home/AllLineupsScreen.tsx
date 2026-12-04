@@ -29,6 +29,7 @@ import { fetchSeatIdentity } from "@/lib/varsity/athleteProfile";
 import { crewNames, type Lineup } from "@/lib/varsity/home";
 import { fetchOutOn } from "@/lib/varsity/availabilityStore";
 import OutOfBoatsCard, { outPeople, type OutPerson } from "@/components/varsity/OutOfBoatsCard";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 /* "Fri, 4 Sep" — the same shape the day detail on Home uses. */
 function dateLabel(iso: string): string {
@@ -113,6 +114,7 @@ function BoatSearchList({ lineups, out }: { lineups: Lineup[]; out: OutPerson[] 
 }
 
 function AllLineups() {
+  useRoster();
   const { userId } = useAppState();
   const params = useSearchParams();
   // No day on the link means the day everybody means by default.

@@ -24,7 +24,7 @@
   showed before.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { rosterById, rosterIdForName, type OutReason } from "./coachLineup";
+import { rosterById, type OutReason } from "./coachLineup";
 import { toISO } from "./coachPlan";
 import type { DayOutReason } from "./daysOut";
 
@@ -65,7 +65,8 @@ export async function fetchSelfOutOn(iso: string): Promise<Record<string, OutRea
   for (const r of data as Row[]) {
     const reason = asOutReason[r.reason as DayOutReason];
     if (!reason) continue;
-    const seat = r.roster_id && rosterById[r.roster_id] ? r.roster_id : rosterIdForName(r.name);
+    // A member's id on the team is their account id.
+    const seat = rosterById[r.user_id] ? r.user_id : null;
     if (!seat) continue; // an account with no seat on the roster has nothing to be left out of
     if (r.ongoing) {
       // Out from the day the status was picked until they switch back. A

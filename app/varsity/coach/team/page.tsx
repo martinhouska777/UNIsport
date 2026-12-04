@@ -35,7 +35,6 @@ import NoteEditor from "@/components/varsity/coach/notes/NoteEditor";
 import Sheet from "@/components/varsity/Sheet";
 import { useMembership } from "@/components/varsity/useMembership";
 import { can, fetchSquad } from "@/lib/varsity/membership";
-import { rosterIdForName } from "@/lib/varsity/coachLineup";
 import { fetchNotes, type TeamMember } from "@/lib/varsity/notesStore";
 import { IconPencil } from "@/components/icons";
 
@@ -70,8 +69,8 @@ export default function CoachTeamPage() {
       for (const m of squad) {
         if (m.status !== "approved") continue;
         approved.push({ id: m.userId, name: m.name });
-        const id = rosterIdForName(m.name);
-        if (id) map[id] = m.userId;
+        // A member's id on the team is their account id.
+        map[m.userId] = m.userId;
       }
       setAccounts(map);
       setMembers(approved);
@@ -98,10 +97,7 @@ export default function CoachTeamPage() {
   // roster id → the account that can receive a note.
   const memberByRosterId = useMemo(() => {
     const map: Record<string, TeamMember> = {};
-    for (const m of members) {
-      const id = rosterIdForName(m.name);
-      if (id) map[id] = m;
-    }
+    for (const m of members) map[m.id] = m;
     return map;
   }, [members]);
 

@@ -5,15 +5,18 @@
   2026-09-30: "one per mode").
 
     (card)       you: photo, name, your squad and role — opens your varsity profile
-    Varsity      Rowing profile (a page) · Teammates see my calendar · the Console
+    Varsity      Edit profile (photo, name, class year, sex), Rowing profile,
+                 Teammates see my calendar · the Console
     (group)      Notifications · Design — pages; Units — in place
     Help         Take the tour, the privacy policy, the terms
-    (group)      Replay athlete setup — asks first
     (red row)    Delete account, asks once (components/settings/DeleteAccount.tsx)
     (bottom)     Log out
 
-  Two things MOVED HERE off the varsity profile (owner, same day): the calendar
-  switch and Replay athlete setup — they're settings, and the profile is who you
+  Replay athlete setup was a testing tool and is gone (owner, 2026-12-04:
+  "remove all the features that we had to test the app"); Edit profile is how
+  you change what the setup asked.
+
+  The calendar switch MOVED HERE off the varsity profile (owner, 2026-09-30): it's a setting, and the profile is who you
   are. Your status and your personal bests stay on the profile: they're about
   you, and the squad reads them. None of the student app's settings (training
   answers, Match, the tour of the student app) are here: that's the student's
@@ -31,6 +34,7 @@ import { useMembership } from "@/components/varsity/useMembership";
 import Button from "@/components/ui/Button";
 import { AppRows, LegalRows } from "@/components/settings/CommonRows";
 import DeleteAccount from "@/components/settings/DeleteAccount";
+import StudentWaitlistRow from "@/components/settings/StudentWaitlistRow";
 import {
   Group,
   ProfileCard,
@@ -48,15 +52,14 @@ import {
 import { can, canOpenConsole, roleLabel } from "@/lib/varsity/membership";
 import { requestTour, resetTour } from "@/lib/tour";
 import { varsityTour } from "@/lib/varsity/varsityTour";
-import { IconBulb, IconCalendar, IconClipboard, IconRepeat, IconUser } from "@/components/icons";
+import { IconBulb, IconCalendar, IconClipboard, IconPencil, IconUser } from "@/components/icons";
 
 export default function VarsitySettings() {
-  const { userId, logout, resetVarsitySetup } = useAppState();
+  const { userId, logout } = useAppState();
   const { membership } = useMembership();
   const router = useRouter();
   const [bundle, setBundle] = useState<AthleteProfileBundle | null>(null);
   const [saveState, setSaveState] = useState<ProfileSaveState>("idle");
-  const [replayArmed, setReplayArmed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -98,6 +101,7 @@ export default function VarsitySettings() {
         />
 
         <Group title="Varsity">
+          <Row icon={<IconPencil size={20} />} label="Edit profile" href="/settings/profile" />
           <Row
             icon={<IconUser size={20} />}
             label="Rowing profile"
@@ -123,6 +127,10 @@ export default function VarsitySettings() {
         </Group>
 
         <Group>
+          <StudentWaitlistRow />
+        </Group>
+
+        <Group>
           <AppRows />
         </Group>
 
@@ -143,42 +151,6 @@ export default function VarsitySettings() {
           />
           <LegalRows />
         </Group>
-
-        {/*
-          REPLAY THE ATHLETE SETUP — the short setup a rower answers on the way
-          in: name, class year, sex, rower or cox, side, height and weight. It
-          asks first, because it is not a preview: the questions start blank,
-          and what you finish with replaces them. The team, the logs and the
-          personal bests are untouched.
-        */}
-        {replayArmed ? (
-          <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-            <div className="text-[15px] font-medium text-text">Run the setup again?</div>
-            <div className="mt-3 flex gap-2">
-              <Button variant="secondary" size="lg" className="flex-1" onClick={() => setReplayArmed(false)}>
-                Cancel
-              </Button>
-              <Button
-                size="lg"
-                className="flex-1"
-                onClick={async () => {
-                  await resetVarsitySetup();
-                  router.replace("/varsity/setup");
-                }}
-              >
-                Start over
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Group>
-            <Row
-              icon={<IconRepeat size={20} />}
-              label="Replay athlete setup"
-              onClick={() => setReplayArmed(true)}
-            />
-          </Group>
-        )}
 
         <DeleteAccount />
 

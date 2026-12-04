@@ -90,6 +90,7 @@ import type { TeamResult } from "@/lib/varsity/resultsStore";
 import type { RaceDay } from "@/lib/varsity/racePieces";
 import type { SessionMap } from "@/lib/varsity/coachPlan";
 import type { Boat } from "@/lib/varsity/coachLineup";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 /* The header row of a list — the race board's. */
 const TH = "text-[9px] font-semibold uppercase tracking-[0.1em] text-muted";
@@ -520,6 +521,7 @@ export default function TeamRanking({
   /** Open a water session's race board on its first piece — a tap on its tag. */
   onOpenRaceDay?: (dayKey: string) => void;
 }) {
+  useRoster();
   const now = useMemo(() => new Date(), []);
   const [list, setList] = useState<RankingList>("erg");
   const [rangeKey, setRangeKey] = useState(defaultRankingRange);

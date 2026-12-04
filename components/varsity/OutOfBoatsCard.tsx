@@ -22,6 +22,7 @@
   outTone).
 */
 import { outMeta, outTone, rosterById, type OutReason } from "@/lib/varsity/coachLineup";
+import { useRoster } from "@/lib/varsity/useRoster";
 
 export type OutPerson = { id: string; name: string; reason: OutReason };
 
@@ -45,6 +46,7 @@ export function outPeople(out: Record<string, OutReason>): OutPerson[] {
 }
 
 export default function OutOfBoatsCard({ people }: { people: OutPerson[] }) {
+  useRoster();
   if (people.length === 0) return null;
   const groups = ORDER.map((reason) => ({
     reason,

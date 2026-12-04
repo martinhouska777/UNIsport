@@ -99,6 +99,7 @@ import {
   type BoatKind,
   type PoolFilter,
 } from "@/lib/varsity/coachLineup";
+import { useRoster } from "@/lib/varsity/useRoster";
 import {
   dayKeyLabel,
   parseSessionKey,
@@ -1408,13 +1409,16 @@ function Builder({
     return set;
   }, [boats]);
 
+  const rosterNo = useRoster();
   const available = useMemo(
     () => roster.filter((a) => !outById[a.id] && !seatedIds.has(a.id)),
-    [seatedIds, outById],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the live squad changes with rosterNo
+    [seatedIds, outById, rosterNo],
   );
   // Injured or ill today: never seatable, and shown as one list rather than
   // dimmed in among the rest.
-  const unavailable = useMemo(() => roster.filter((a) => !!outById[a.id]), [outById]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the live squad changes with rosterNo
+  const unavailable = useMemo(() => roster.filter((a) => !!outById[a.id]), [outById, rosterNo]);
   // The same list under the filter the pool is showing — an out rower is no
   // more relevant to the cox seat than an available one.
   const unavailableHere = useMemo(
@@ -1464,7 +1468,7 @@ function Builder({
       .map((a) => ({ a, where: seatOf.words[a.id] ?? null }))
       .sort((x, y) => Number(!!x.where) - Number(!!y.where) || x.a.name.localeCompare(y.a.name));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roster, query, typing, outById, seatOf]);
+  }, [rosterNo, query, typing, outById, seatOf]);
 
   /*
     Put `athleteId` into `slot`. Whoever was in that slot does not fall out of

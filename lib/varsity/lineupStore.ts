@@ -7,7 +7,7 @@
   Falls back to localStorage when Supabase env isn't configured.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import { rosterById, boatTypes, seatLabel, carryBoats, type Boat } from "./coachLineup";
+import { rosterById, boatTypes, seatLabel, carryBoats, whenRosterLoaded, type Boat } from "./coachLineup";
 import { parseSessionKey } from "./coachPlan";
 import { isPushOffTime, type Lineup } from "./home";
 import type { SeatIdentity } from "./athleteProfile";
@@ -323,7 +323,11 @@ export async function fetchTodayLineups(
   me: SeatIdentity | null = null,
 ): Promise<Lineup[]> {
   const periods: ("AM" | "PM")[] = ["AM", "PM"];
-  const stored = await Promise.all(periods.map((p) => fetchLineup(dayKeyFor(p))));
+  // The names in the boats come from the team's squad, read once per team.
+  const [stored] = await Promise.all([
+    Promise.all(periods.map((p) => fetchLineup(dayKeyFor(p)))),
+    whenRosterLoaded(),
+  ]);
   const out: Lineup[] = [];
   periods.forEach((p, i) => {
     const s = stored[i];

@@ -40,11 +40,9 @@ import { crestFor } from "@/lib/crests";
 import { appTour, requestTour, resetTour } from "@/lib/tour";
 import { IconBarbell, IconBlock, IconBulb, IconPencil, IconShield } from "@/components/icons";
 
-// Dev-only affordances are compiled out of the production bundle.
-const isProduction = process.env.NODE_ENV === "production";
 
 export default function StudentSettings() {
-  const { email, userId, studentReady, logout, resetOnboarding, universityKey, setUniversity } =
+  const { email, userId, studentReady, logout, universityKey, setUniversity } =
     useAppState();
   const { data, loading, saveState, savePreferences } = useProfileData();
   const { membership } = useMembership();
@@ -176,21 +174,6 @@ export default function StudentSettings() {
         <DeleteAccount />
 
         <div className="flex flex-col gap-2">
-          {!isProduction && (
-            <button
-              type="button"
-              onClick={async () => {
-                // Forget the tour too, so replaying onboarding reproduces the
-                // genuine first run — the app introducing itself included.
-                if (userId) resetTour(appTour, userId);
-                await resetOnboarding();
-                router.replace("/onboarding");
-              }}
-              className="w-full rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-text"
-            >
-              Replay onboarding (dev)
-            </button>
-          )}
           {/* Bringing a friend and leaving, side by side (owner, 2026-09-30). */}
           <div className="grid grid-cols-2 gap-2">
             <ShareInviteButton label="Invite a friend" full size="lg" />

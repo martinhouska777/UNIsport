@@ -185,12 +185,9 @@ export type VarsityAthleteProfile = {
   statMetric: string; // what the Statistics graph (and its three numbers) shows
   statChart: string; // how it is drawn — "bars" | "line" (lib/varsity/athleteStats)
   /*
-    WHICH NAME ON THE SQUAD LIST IS YOU. The coach's roster (lib/varsity/
-    coachLineup.ts) and the athlete's account were two lists with nothing
-    joining them, so "your seat" in a published boat was found by comparing
-    the name you typed at setup with the name the coach typed on the roster —
-    one accent or a nickname apart and you were never in a boat. This is the
-    join: the roster id you claimed as yours. Null until you pick one.
+    The name an account once picked off the hand-typed HUBC list. Unused since
+    2026-12-04: a member's id on the squad is their account id. Kept so older
+    records still read.
   */
   rosterId: string | null;
   /*
@@ -292,25 +289,16 @@ export function withDefaults(
 }
 
 /*
-  THE TWO THINGS A BOAT IS READ BY: the name you go by, and the roster id you
-  claimed. Everything that decides "is this my seat" (lib/varsity/lineupStore)
-  takes this pair rather than a bare name, so the id wins whenever there is
-  one and the name is only ever a fallback for an account that hasn't claimed.
+  WHO YOU ARE TO A BOAT: your account. The squad's ids are the members' own
+  account ids (lib/varsity/coachLineup roster), so the seat with your id on it
+  is yours, with nothing to pick (owner, 2026-12-04: the "Which of these is
+  you?" list is gone).
 */
 export type SeatIdentity = { name: string; rosterId: string | null };
 
 export async function fetchSeatIdentity(userId: string | null): Promise<SeatIdentity> {
   const b = await fetchAthleteProfile(userId);
-  return { name: b.name, rosterId: b.profile.rosterId };
-}
-
-/** Claim (or, with null, let go of) a roster seat. One read, one merged write. */
-export async function claimRosterSeat(
-  userId: string | null,
-  rosterId: string | null,
-): Promise<{ error?: string }> {
-  const b = await fetchAthleteProfile(userId);
-  return saveAthleteProfile(userId, { ...b.profile, rosterId });
+  return { name: b.name, rosterId: userId };
 }
 
 /* ── localStorage fallback (no Supabase env) ── */
@@ -394,6 +382,50 @@ export async function patchAthleteProfile(
 ): Promise<{ error?: string }> {
   const b = await fetchAthleteProfile(userId);
   return saveAthleteProfile(userId, { ...b.profile, ...patch });
+}
+
+/*
+  ── Who you are: name, photo, class year, sex ──
+  The fields the athlete setup asked first, kept at the top of profiles.data
+  (shared with the student side). Settings, Edit profile changes them one at a
+  time, read fresh and merged, so nothing else on the row is touched.
+*/
+export type ProfileBasics = { name: string; photo: string | null; classYear: string; sex: string };
+
+export async function fetchProfileBasics(userId: string | null): Promise<ProfileBasics> {
+  if (!userId || !hasSupabaseEnv()) return { name: "", photo: null, classYear: "", sex: "" };
+  const supabase = createClient();
+  const { data } = await supabase.from("profiles").select("data").eq("id", userId).maybeSingle();
+  const d = (data?.data as Partial<ProfileBasics> | undefined) ?? {};
+  return {
+    name: (d.name ?? "").trim(),
+    photo: d.photo ?? null,
+    classYear: d.classYear ?? "",
+    sex: d.sex ?? "",
+  };
+}
+
+export async function patchProfileBasics(
+  userId: string | null,
+  patch: Partial<ProfileBasics>,
+): Promise<{ error?: string }> {
+  if (!userId || !hasSupabaseEnv()) return {};
+  return inTurn(async () => {
+    const supabase = createClient();
+    const { data: row, error: readError } = await supabase
+      .from("profiles")
+      .select("data")
+      .eq("id", userId)
+      .maybeSingle();
+    // Merging onto a failed read would wipe the rest of the profile.
+    if (readError) return { error: readError.message };
+    const current = (row?.data as Record<string, unknown>) ?? {};
+    const { error } = await supabase
+      .from("profiles")
+      .update({ data: { ...current, ...patch }, updated_at: new Date().toISOString() })
+      .eq("id", userId);
+    return error ? { error: error.message } : {};
+  });
 }
 
 /* ── Days out (lib/varsity/daysOut.ts), read and written on this same record ── */

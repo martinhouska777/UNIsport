@@ -48,7 +48,6 @@ import { weekRangeLabel, weekStart } from "@/lib/varsity/boatMileage";
 import { fetchSquadLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import { useMembership } from "@/components/varsity/useMembership";
 import { can, fetchSquad } from "@/lib/varsity/membership";
-import { rosterIdForName } from "@/lib/varsity/coachLineup";
 import { rowingCategories } from "@/lib/varsity/athleteProfile";
 import {
   bucketMetres,
@@ -133,7 +132,7 @@ export function useTeamWeek(on = true): TeamWeek {
         const from = bucket ? toIso(bucket.start) : "";
         const to = bucket ? toIso(bucket.end) : "";
         for (const m of approved) {
-          const rosterId = rosterIdForName(m.name);
+          const rosterId = m.userId; // a member's id on the team is their account id
           const mine = (logs[m.userId] ?? []).filter(
             (l) => l.category !== "off" && l.logDate >= from && l.logDate <= to,
           );

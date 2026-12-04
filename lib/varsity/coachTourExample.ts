@@ -102,7 +102,8 @@ export function coachTourExample(today = new Date()): CoachTourExample {
   point at. It is never saved (TeamWorkouts keeps the walk's race day apart
   from the real ones), and it is gone when the walk ends.
 
-  The crews are the squad's own roster names, as every worked example is.
+  The crews are made-up names, written as their own ids so the boards print
+  them (the squad itself is the team's real members, lib/varsity/coachLineup).
 */
 export type CoachTourExampleRace = { dayKey: string; session: Session; boats: Boat[] };
 
@@ -117,17 +118,17 @@ export function coachTourExampleRace(today = new Date()): CoachTourExampleRace {
     dayKey: sessionKey(today, "AM"),
     session: { category: "water", intensity: "UT1", description: "3×5' at 24", time: presetTime.AM },
     boats: [
-      exampleFour("tour-example-four-1", "Example four 1", "micah-john", [
-        "asante-kiio",
-        "luca-vicino",
-        "marcus-chung",
-        "mason-cruz-abrams",
+      exampleFour("tour-example-four-1", "Example four 1", "Noah Pierce", [
+        "Lucas Bennett",
+        "Ethan Hale",
+        "Oliver Grant",
+        "Henry Walsh",
       ]),
-      exampleFour("tour-example-four-2", "Example four 2", "iris-hennin", [
-        "o-cruz-abrams",
-        "jack-dorney",
-        "alexander-grundy",
-        "george-farkas",
+      exampleFour("tour-example-four-2", "Example four 2", "Ava Monroe", [
+        "Leo Carter",
+        "Owen Brooks",
+        "Felix Hart",
+        "Jack Ellison",
       ]),
     ],
   };
