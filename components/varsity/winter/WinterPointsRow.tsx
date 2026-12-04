@@ -2,9 +2,10 @@
 
 /*
   THE PROFILE'S WINTER POINTS ROW (owner, 2026-11-08), under Team, the same
-  card as it. It is only there while the event runs (and the week after, for
-  the results). A trophy, and your team's colour with its place this week,
-  the same week the standings open on.
+  card as it. It is there from the moment the event is published, before its
+  first day too (owner, 2026-12-04: "start winter points"), until the week
+  after it ends, for the results. A trophy, and once it runs your team's
+  colour with its place this week, the same week the standings open on.
 */
 import Link from "next/link";
 import { IconChevronRight, IconTrophy } from "@/components/icons";
@@ -12,18 +13,19 @@ import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import { useWinterConfig, useWinterStandings } from "@/components/varsity/winter/useWinter";
 import { Dot } from "@/components/varsity/winter/WinterDayCard";
-import { isoToday, isRunning, ordinal, teamOf, teamValue } from "@/lib/varsity/winterPoints";
+import { addDays, isoToday, isRunning, ordinal, teamOf, teamValue } from "@/lib/varsity/winterPoints";
 
 export default function WinterPointsRow() {
   const { userId } = useAppState();
   const { membership } = useMembership();
   const teamId = membership ? membership.teamId : undefined;
   const { config } = useWinterConfig(teamId);
-  const running = isRunning(config, isoToday());
+  const today = isoToday();
+  const running = isRunning(config, today);
   const myTeam = running && userId ? teamOf(config, userId) : undefined;
   // The team's sessions are read only when there is a place to show.
   const st = useWinterStandings(teamId, userId, myTeam ? config : null);
-  if (!running) return null;
+  if (!config || today > addDays(config.end, 7)) return null;
 
   let place = 0;
   if (myTeam && st.ready && st.cur) {
