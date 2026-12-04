@@ -14,6 +14,7 @@
   Everything fails soft: an unreachable table reads as "everyone available".
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
+import { isDemoAccount, demoOutOn, saveDemoOut, DEMO_FROM } from "./demoSeason";
 import { addDays } from "./coachPlan";
 import type { OutReason } from "./coachLineup";
 
@@ -63,6 +64,8 @@ const rowToSpell = (r: Row): Spell => ({
 
 /* ── Every spell covering one day, as athleteId → reason ── */
 export async function fetchOutOn(iso: string): Promise<Record<string, OutReason>> {
+  // The demo season's days read the demo list (lib/varsity/demoSeason.ts).
+  if (iso >= DEMO_FROM && (await isDemoAccount())) return demoOutOn(iso);
   let spells: Spell[];
   if (!hasSupabaseEnv()) {
     spells = loadLocal();
@@ -91,6 +94,10 @@ export async function markOut(
   from: string,
   until: string | null,
 ): Promise<{ error?: string }> {
+  if (await isDemoAccount()) {
+    saveDemoOut(athleteId, from, reason);
+    return {};
+  }
   // One spell per person per day — anything already covering `from` is
   // closed first, so switching Sick → Injured never leaves two rows disagreeing.
   const closed = await markBackIn(athleteId, from);
@@ -120,6 +127,10 @@ export async function markOut(
   still recorded as missed.
 */
 export async function markBackIn(athleteId: string, iso: string): Promise<{ error?: string }> {
+  if (await isDemoAccount()) {
+    saveDemoOut(athleteId, iso, null);
+    return {};
+  }
   const lastDay = addDays(iso, -1);
 
   if (!hasSupabaseEnv()) {

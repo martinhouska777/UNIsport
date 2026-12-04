@@ -27,6 +27,11 @@
   this season and not the real rows, so a real block added later never sits on
   top of it; before 19 Oct it sees the real fall block like everyone else.
 
+  The same goes for the team's logs (the weekly figures, Full statistics, a
+  rower's calendar and profile), the "Not in a boat" list, and the card of a
+  rower with no account, which opens their training page instead of "No
+  profile yet".
+
   Turn it off: DEMO_SEASON_ON = false.
 
   The crews start from the real fall sheet's (db/seed_hubc_fall_2026.sql), and
@@ -46,13 +51,16 @@ import {
   type Session,
   type SessionMap,
 } from "./coachPlan";
-import { makeSeats, type Boat } from "./coachLineup";
+import { makeSeats, roster, type Boat, type OutReason } from "./coachLineup";
 import { demoTeamPlan } from "./demoWorkouts";
 import { rngFor } from "./teamProfiles";
 import type { LogEntry } from "./logStore";
 
 export const DEMO_SEASON_ON = true;
 export const DEMO_EMAIL = "martinhouska701@gmail.com";
+
+/** On the demo account a rower with no account opens as this + roster id. */
+export const DEMO_ROSTER_PREFIX = "roster-";
 
 /** The first day the demo season replaces the real rows, ISO. */
 export const DEMO_FROM = "2026-10-19";
@@ -257,7 +265,7 @@ function season(today: Date): Built {
 const PLAN_EDITS = "demoSeasonPlan";
 const LINEUP_EDITS = "demoSeasonLineup:";
 
-function readEdit<T>(key: string): T | null {
+export function readEdit<T>(key: string): T | null {
   try {
     const raw = window.sessionStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
@@ -265,7 +273,7 @@ function readEdit<T>(key: string): T | null {
     return null;
   }
 }
-function writeEdit(key: string, value: unknown) {
+export function writeEdit(key: string, value: unknown) {
   try {
     window.sessionStorage.setItem(key, JSON.stringify(value));
   } catch {
@@ -523,4 +531,45 @@ export function demoSquadLogs(athleteId: string, fromIso: string, toIso: string)
     });
   }
   return out.sort((a, b) => a.logDate.localeCompare(b.logDate) || (a.period === "AM" ? -1 : 1));
+}
+
+/* ── Who is not in a boat ────────────────────────────────────────────────
+   The real days-out marks are for the real boats, so on the demo season's
+   days the demo account reads its own: the sheet's usual ten or so names
+   (Rx, the ergs, on their own, one injured, a cox in the launch), taken from
+   the people that day's boats leave out. Marking someone out or back in on
+   that account stays in the tab (availabilityStore). */
+const OUT_EDITS = "demoSeasonOut:";
+const OUT_REASONS: OutReason[] = ["RX", "ERG", "ERG", "RX", "OYO", "ERG", "INJ", "RX", "ERG", "OYO"];
+
+export function demoOutOn(iso: string): Record<string, OutReason> {
+  const out: Record<string, OutReason> = {};
+  const date = parseDate(iso);
+  const day = demoLineup(sessionKey(date, "AM")) ?? demoLineup(sessionKey(date, "PM"));
+  if (day) {
+    const seated = new Set<string>();
+    for (const b of day.boats) {
+      for (const s of b.seats) if (s.athleteId) seated.add(s.athleteId);
+      if (b.coxId) seated.add(b.coxId);
+    }
+    const order = (id: string) => rngFor(id, `out-${iso}`)();
+    const free = roster.filter((a) => !seated.has(a.id));
+    const rowers = free.filter((a) => !a.cox).sort((a, b) => order(a.id) - order(b.id));
+    rowers.slice(0, OUT_REASONS.length).forEach((a, i) => (out[a.id] = OUT_REASONS[i]));
+    const cox = free.filter((a) => a.cox).sort((a, b) => order(a.id) - order(b.id))[0];
+    if (cox) out[cox.id] = "LAUNCH";
+  }
+  const edits = readEdit<Record<string, OutReason | null>>(OUT_EDITS + iso) ?? {};
+  for (const [id, reason] of Object.entries(edits)) {
+    if (reason) out[id] = reason;
+    else delete out[id];
+  }
+  return out;
+}
+
+/** Out (a reason) or back in (null) on the demo account: kept in this tab. */
+export function saveDemoOut(athleteId: string, iso: string, reason: OutReason | null) {
+  const edits = readEdit<Record<string, OutReason | null>>(OUT_EDITS + iso) ?? {};
+  edits[athleteId] = reason;
+  writeEdit(OUT_EDITS + iso, edits);
 }

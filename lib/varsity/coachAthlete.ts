@@ -22,6 +22,9 @@
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { withDefaults, type VarsityAthleteProfile } from "./athleteProfile";
+import { rosterById } from "./coachLineup";
+import { teamProfile } from "./teamProfiles";
+import { isDemoAccount, DEMO_ROSTER_PREFIX } from "./demoSeason";
 
 export type AthleteCard = {
   name: string;
@@ -37,6 +40,32 @@ type CardRow = {
 
 export async function fetchAthleteCard(userId: string | null): Promise<AthleteCard | null> {
   if (!userId || !hasSupabaseEnv()) return null;
+  /* The coaches' demo season (lib/varsity/demoSeason.ts): on the demo account a
+     rower with no account opens as "roster-<id>", with the card the roster's
+     derived profile gives them (lib/varsity/teamProfiles.ts). */
+  if (userId.startsWith(DEMO_ROSTER_PREFIX)) {
+    const a = rosterById[userId.slice(DEMO_ROSTER_PREFIX.length)];
+    if (!a || !(await isDemoAccount())) return null;
+    const tp = teamProfile(a.id);
+    return {
+      name: a.name,
+      classYear: tp.classYear,
+      profile: withDefaults(
+        {
+          teamYear: tp.teamYear,
+          boatRole: a.cox ? "Coxswain" : "Rower",
+          side: a.side,
+          heightCm: tp.heightCm,
+          weightKg: tp.weightKg,
+          status: tp.status,
+          prs: a.cox ? {} : tp.prs,
+          rosterId: a.id,
+          showCalendar: true,
+        },
+        tp.classYear,
+      ),
+    };
+  }
   const supabase = createClient();
   const { data, error } = await supabase.rpc("varsity_athlete_card", { p_athlete: userId });
   if (error) {

@@ -37,6 +37,7 @@ import { useMembership } from "@/components/varsity/useMembership";
 import { can, fetchSquad } from "@/lib/varsity/membership";
 import { rosterIdForName } from "@/lib/varsity/demoAthlete";
 import { fetchNotes, type TeamMember } from "@/lib/varsity/notesStore";
+import { isDemoAccount, DEMO_ROSTER_PREFIX } from "@/lib/varsity/demoSeason";
 import { IconPencil } from "@/components/icons";
 
 export default function CoachTeamPage() {
@@ -46,6 +47,14 @@ export default function CoachTeamPage() {
   const writesNotes = !!role && can.writeNotes(role);
   // roster id → the account id of the person who is that rower.
   const [accounts, setAccounts] = useState<Record<string, string>>({});
+  const [demoAccount, setDemoAccount] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void isDemoAccount().then((d) => active && setDemoAccount(d));
+    return () => {
+      active = false;
+    };
+  }, []);
   /* Who can get a note: every approved account on the team, by the name they
      joined with, the same list `accounts` comes from. It used to be every
      account that had finished the STUDENT onboarding (get_team_roster), which
@@ -163,7 +172,9 @@ export default function CoachTeamPage() {
         }
         athleteHref={(a) => {
           const userId = accounts[a.id];
-          return userId ? `/varsity/coach/athlete/${userId}` : null;
+          if (userId) return `/varsity/coach/athlete/${userId}`;
+          // The demo account opens every rower (lib/varsity/demoSeason.ts).
+          return demoAccount ? `/varsity/coach/athlete/${DEMO_ROSTER_PREFIX}${a.id}` : null;
         }}
       />
 

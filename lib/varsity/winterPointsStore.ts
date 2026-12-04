@@ -11,6 +11,7 @@
   Log screen and the Calendar ask the database once between them.
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
+import { isDemoAccount } from "./demoSeason";
 import { withDefaults, type VarsityAthleteProfile } from "./athleteProfile";
 import { fetchLogsInRange, type LogEntry } from "./logStore";
 import {
@@ -77,6 +78,8 @@ export async function saveWinterPoints(
   draft: WinterPoints,
   publish: boolean,
 ): Promise<{ error?: string }> {
+  // lib/varsity/demoSeason.ts: the demo account never changes the team's winter points.
+  if (await isDemoAccount()) return {};
   configCache.delete(teamId ?? "local");
   if (!teamId || !hasSupabaseEnv()) {
     if (typeof window !== "undefined") {
