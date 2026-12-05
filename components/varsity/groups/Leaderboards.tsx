@@ -3,8 +3,8 @@
 /*
   LEADERBOARDS: opened from the athlete's Profile (owner, 2026-12-04: "we will
   make teams so leaderboards for individuals and for groups"). People and
-  Groups, this week or this month, by distance (erg and water) or by time (every
-  session). The groups are the ones a coach or captain set up in Settings, and
+  Groups, this week or this month, by time, or by distance once a Type with
+  metres is picked. The groups are the ones a coach or captain set up in Settings, and
   a group's figure is its people's added up. Like Strava's weekly board, People
   lists whoever has trained in that window.
 
@@ -12,8 +12,10 @@
   on top left filter and you can put there like all of the types of workouts",
   "dropdown filter"): All workouts, or one of the Types a workout is logged as
   (Erg, Water, Weights, Core, Stretching, Run, Bike, Other). Picked, it is
-  solid school colour, like every applied filter. With a Type picked, Distance
-  is that Type's metres; with All it stays erg and water.
+  solid school colour, like every applied filter. All workouts is time only,
+  and so is a Type with no metres (Weights, Core, Stretching); a Type with
+  metres also has Distance, its own metres (owner, 2026-12-05: "all workouts
+  just do time now it shows kilometres rowed and it's confusing").
 
   A person opens their calendar, the same window as on the Team roster, so the
   board leads to the workouts and photos behind it. A group opens its people.
@@ -27,12 +29,24 @@ import { IconArrowLeft } from "@/components/icons";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import { useUnits } from "@/components/useUnits";
-import { StandRow, ListCard, Empty } from "@/components/varsity/winter/WinterStandings";
+import {
+  StandRow,
+  ListCard,
+  Empty,
+} from "@/components/varsity/winter/WinterStandings";
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
-import { fetchWinterLogs, fetchWinterPeople } from "@/lib/varsity/winterPointsStore";
+import {
+  fetchWinterLogs,
+  fetchWinterPeople,
+} from "@/lib/varsity/winterPointsStore";
 import { fetchGroups, groupOf, type VGroup } from "@/lib/varsity/groupsStore";
-import { rowingCategories } from "@/lib/varsity/athleteProfile";
-import { extraOptions, isOfType, logCategoryMeta, type FlexOption } from "@/lib/varsity/coachPlan";
+import {
+  extraOptions,
+  isOfType,
+  logCategoryMeta,
+  logFieldsFor,
+  type FlexOption,
+} from "@/lib/varsity/coachPlan";
 import { useWinterConfig } from "@/components/varsity/winter/useWinter";
 import { formatDistance } from "@/lib/varsity/units";
 import type { WpLog, WpPerson } from "@/lib/varsity/winterPoints";
@@ -46,7 +60,8 @@ const iso = (d: Date) =>
 
 /** The window's first day: this week's Monday, or the 1st of this month. */
 function windowStart(period: Period, now: Date): string {
-  if (period === "month") return iso(new Date(now.getFullYear(), now.getMonth(), 1));
+  if (period === "month")
+    return iso(new Date(now.getFullYear(), now.getMonth(), 1));
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return iso(d);
@@ -60,19 +75,21 @@ function fmtTime(min: number): string {
 
 /* The dropdown's Types, keyed so a <select> can hold them. */
 const typeKey = (o: FlexOption) => o.sub ?? o.category;
-const typeLabel = (o: FlexOption) => o.label ?? logCategoryMeta[o.category].label;
+const typeLabel = (o: FlexOption) =>
+  o.label ?? logCategoryMeta[o.category].label;
 
-const valueOf = (logs: WpLog[] | undefined, measure: Measure, type: FlexOption | null, acts: { id: string; name: string }[]) =>
+const valueOf = (
+  logs: WpLog[] | undefined,
+  measure: Measure,
+  type: FlexOption | null,
+  acts: { id: string; name: string }[],
+) =>
   (logs ?? [])
     .filter((l) => !type || isOfType(type, l, acts))
     .reduce(
       (sum, l) =>
         sum +
-        (measure === "time"
-          ? (l.minutes ?? 0)
-          : type || (l.category && rowingCategories.has(l.category))
-            ? (l.metres ?? 0)
-            : 0),
+        (measure === "time" || !type ? (l.minutes ?? 0) : (l.metres ?? 0)),
       0,
     );
 
@@ -83,9 +100,11 @@ export default function Leaderboards() {
   const { units } = useUnits();
   const [tab, setTab] = useState<Tab>("people");
   const [period, setPeriod] = useState<Period>("week");
-  const [measure, setMeasure] = useState<Measure>("distance");
+  const [measurePick, setMeasure] = useState<Measure>("distance");
   const [typePick, setTypePick] = useState<string>("all");
   const type = extraOptions.find((o) => typeKey(o) === typePick) ?? null;
+  const hasDistance = !!type && logFieldsFor(type.category).metres;
+  const measure: Measure = hasDistance ? measurePick : "time";
   const { config: wp } = useWinterConfig(teamId);
   const acts = wp?.acts ?? [];
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
@@ -102,18 +121,25 @@ export default function Leaderboards() {
   const from = windowStart(period, now);
   const to = iso(now);
 
-  const [base, setBase] = useState<{ teamId: string | null; people: Record<string, WpPerson>; groups: VGroup[] } | null>(
-    null,
-  );
-  const [logs, setLogs] = useState<{ key: string; byPerson: Record<string, WpLog[]> } | null>(null);
+  const [base, setBase] = useState<{
+    teamId: string | null;
+    people: Record<string, WpPerson>;
+    groups: VGroup[];
+  } | null>(null);
+  const [logs, setLogs] = useState<{
+    key: string;
+    byPerson: Record<string, WpLog[]>;
+  } | null>(null);
   const key = `${teamId}|${from}|${to}`;
 
   useEffect(() => {
     if (teamId === undefined) return;
     let active = true;
-    Promise.all([fetchWinterPeople(teamId), fetchGroups(teamId)]).then(([people, g]) => {
-      if (active) setBase({ teamId, people, groups: g.groups });
-    });
+    Promise.all([fetchWinterPeople(teamId), fetchGroups(teamId)]).then(
+      ([people, g]) => {
+        if (active) setBase({ teamId, people, groups: g.groups });
+      },
+    );
     return () => {
       active = false;
     };
@@ -135,9 +161,12 @@ export default function Leaderboards() {
   const groups = base?.groups ?? [];
   const byPerson = logs?.byPerson ?? {};
   const nameOf = (pid: string) => people[pid]?.name ?? "Teammate";
-  const shown = (v: number) => (measure === "time" ? fmtTime(v) : formatDistance(v, units.distance));
-  const personValue = (pid: string) => valueOf(byPerson[pid], measure, type, acts);
-  const groupValue = (g: VGroup) => g.members.reduce((s, p) => s + personValue(p), 0);
+  const shown = (v: number) =>
+    measure === "time" ? fmtTime(v) : formatDistance(v, units.distance);
+  const personValue = (pid: string) =>
+    valueOf(byPerson[pid], measure, type, acts);
+  const groupValue = (g: VGroup) =>
+    g.members.reduce((s, p) => s + personValue(p), 0);
   const myGroup = groupOf(groups, userId);
 
   let list: React.ReactNode;
@@ -186,7 +215,9 @@ export default function Leaderboards() {
     );
   }
 
-  const openGroup = groupOpen ? groups.find((g) => g.id === groupOpen) : undefined;
+  const openGroup = groupOpen
+    ? groups.find((g) => g.id === groupOpen)
+    : undefined;
 
   return (
     <div className="mx-auto w-full max-w-screen-sm px-3.5 pb-10 pt-3.5">
@@ -198,7 +229,9 @@ export default function Leaderboards() {
         >
           <IconArrowLeft size={14} />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">Leaderboards</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">
+          Leaderboards
+        </h1>
       </div>
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
@@ -208,7 +241,9 @@ export default function Leaderboards() {
               onChange={(e) => setTypePick(e.target.value)}
               aria-label="Workout"
               className={`appearance-none rounded-full border py-2 pl-3.5 pr-8 text-base font-semibold leading-tight focus:outline-none ${
-                type ? "border-primary bg-primary text-primary-contrast" : "border-border bg-surface text-text"
+                type
+                  ? "border-primary bg-primary text-primary-contrast"
+                  : "border-border bg-surface text-text"
               }`}
             >
               <option value="all">All workouts</option>
@@ -223,7 +258,16 @@ export default function Leaderboards() {
                 type ? "text-primary-contrast" : "text-text"
               }`}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </span>
@@ -252,15 +296,17 @@ export default function Leaderboards() {
             onChange={setPeriod}
             ariaLabel="Period"
           />
-          <Segmented
-            options={[
-              { key: "distance", label: "Distance" },
-              { key: "time", label: "Time" },
-            ]}
-            value={measure}
-            onChange={setMeasure}
-            ariaLabel="Measure"
-          />
+          {hasDistance && (
+            <Segmented
+              options={[
+                { key: "distance", label: "Distance" },
+                { key: "time", label: "Time" },
+              ]}
+              value={measure}
+              onChange={setMeasure}
+              ariaLabel="Measure"
+            />
+          )}
         </div>
         <ListCard>{list}</ListCard>
       </div>
@@ -290,7 +336,11 @@ export default function Leaderboards() {
         </Sheet>
       )}
       {calendarOf && (
-        <TeammateCalendarWindow athleteId={calendarOf} name={nameOf(calendarOf)} onClose={() => setCalendarOf(null)} />
+        <TeammateCalendarWindow
+          athleteId={calendarOf}
+          name={nameOf(calendarOf)}
+          onClose={() => setCalendarOf(null)}
+        />
       )}
     </div>
   );
