@@ -195,6 +195,10 @@ own words, the date. Newest at the bottom of each part.
     an earlier day in the strip; the workout is saved on that day and the tab follows it there.
     (2026-12-05: "in log workout on top right make date and preset in on that day but you can
     switch it to days before as well and then make it so once you logged it it will remember it".)
+    Varsity Home with no plan published is the normal Home with nothing in it: the week strip with
+    empty days, today marked, "Nothing scheduled for today." and the coach's note at the bottom,
+    never a "No plan published yet" message. (2026-12-05: "in home screen instead of no plan
+    published do everything there should be just empty", "there also should be note from coach".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

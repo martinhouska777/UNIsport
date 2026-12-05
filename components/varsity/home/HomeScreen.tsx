@@ -23,7 +23,7 @@ import StillOutCard from "@/components/varsity/home/StillOutCard";
 import { driveConfigured, driveFolderLink } from "@/lib/varsity/drive";
 import { fetchNote, type CoachNote } from "@/lib/varsity/notesStore";
 import { sessionKey, parseDate, toISO } from "@/lib/varsity/coachPlan";
-import { buildAthleteHome, daySessionToCard, logSpanFor } from "@/lib/varsity/athleteHome";
+import { buildAthleteHome, daySessionToCard, emptyAthleteHome, logSpanFor } from "@/lib/varsity/athleteHome";
 import { fetchLogsInRange, LOG_DAYS_BACK } from "@/lib/varsity/logStore";
 import { SkeletonCards, SkeletonLines } from "@/components/ui/Skeleton";
 import SectionLabel from "@/components/ui/SectionLabel";
@@ -957,22 +957,6 @@ function CoachNoteCard({ note, coach }: { note: string; coach: string }) {
   );
 }
 
-/* ─── Empty state (no published plan for this week) ─── */
-function EmptyHome() {
-  return (
-    <div className="mx-auto flex w-full max-w-screen-sm flex-col items-center px-6 pt-20 text-center">
-      {/* The tour lights this where the week strip would be (lib/varsity/varsityTour.ts) —
-          the words, not the 80px of space above them. */}
-      <div data-tour="varsity-home-plan" className="flex flex-col items-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-tint text-primary">
-          <IconCalendar size={22} />
-        </div>
-        <div className="text-[15px] font-semibold text-text">No plan published yet</div>
-      </div>
-    </div>
-  );
-}
-
 function HomeScreenInner() {
   useRoster();
   const { userId } = useAppState();
@@ -1035,7 +1019,7 @@ function HomeScreenInner() {
       if (!active) return;
       const firstName = identity.name.split(/\s+/)[0] ?? "";
       setMe(identity);
-      setData(buildAthleteHome(plan, firstName, lineups, today, logs));
+      setData(buildAthleteHome(plan, firstName, lineups, today, logs) ?? emptyAthleteHome(today));
       setNote(coachNote);
       setLoading(false);
     })();
@@ -1102,7 +1086,6 @@ function HomeScreenInner() {
     return (
       <div className="mx-auto w-full max-w-screen-sm pb-6">
         <StillOutCard userId={userId} />
-        <EmptyHome />
         {noteCard}
       </div>
     );

@@ -311,6 +311,46 @@ export function daySessionToCard(s: DaySession, iso: string): TodaySession {
   };
 }
 
+/*
+  NO PLAN PUBLISHED: the same Home with nothing in it, one empty Mon-Sun week
+  around today, instead of a "No plan published yet" message (owner,
+  2026-12-05: "instead of no plan published do everything there should be just
+  empty").
+*/
+export function emptyAthleteHome(today = new Date()): HomeData {
+  const todayIso = toISO(today);
+  const mon = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const days: WeekView["days"] = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    const iso = toISO(d);
+    return {
+      letter: d.toLocaleDateString("en-US", { weekday: "short" })[0],
+      num: d.getDate(),
+      iso,
+      dateLabel: `${d.toLocaleDateString("en-US", { weekday: "short" })}, ${d.toLocaleDateString("en-US", { month: "short" })} ${d.getDate()}`,
+      today: iso === todayIso || undefined,
+      sessions: [],
+    };
+  });
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  const m = (d: Date) => d.toLocaleDateString("en-US", { month: "short" });
+  const label =
+    mon.getMonth() === sun.getMonth()
+      ? `${m(mon)} ${mon.getDate()} – ${sun.getDate()}`
+      : `${m(mon)} ${mon.getDate()} – ${m(sun)} ${sun.getDate()}`;
+  return {
+    greeting: { date: "", name: "", block: "", week: "" },
+    race: null,
+    weeks: [{ label, days }],
+    weekIndex: 0,
+    today: [],
+    lineups: [],
+  };
+}
+
 export function buildAthleteHome(
   plan: Plan,
   firstName: string,
