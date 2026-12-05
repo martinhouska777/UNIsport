@@ -714,7 +714,7 @@ function LogEditor({
           <IconArrowLeft size={16} />
         </button>
         <h1 className="text-base font-semibold text-text">
-          {state.mode === "plan" ? "Log session" : existing ? "Edit session" : "Add workout"}
+          {state.mode === "plan" ? "Log session" : existing ? "Edit session" : "Log workout"}
         </h1>
       </div>
 
@@ -1579,7 +1579,7 @@ function LogScreenInner() {
           onClick={() => setEditor({ mode: "extra" })}
           className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text shadow-card transition-transform duration-150 active:scale-[0.98]"
         >
-          <IconPlus size={18} /> Add workout
+          <IconPlus size={18} /> Log workout
         </button>
 
         {/* …and under the plus, how the day actually felt. Today only. */}
