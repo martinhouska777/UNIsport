@@ -1085,6 +1085,13 @@ export default function ProfileScreen() {
         </button>
       </div>
 
+      {/* WINTER POINTS (owner, 2026-11-08), only while the event runs, then
+          LEADERBOARDS, people and groups (owner, 2026-12-04): right under the
+          statistics, above Team (owner, 2026-12-05: "move the winter points and
+          then leaderboards right under statistics so people see it more clearly"). */}
+      <WinterPointsRow />
+      <LeaderboardsRow />
+
       {mixOpen && (
         <TrainingMixSheet
           rows={mix}
@@ -1121,10 +1128,6 @@ export default function ProfileScreen() {
         </span>
       </Link>
 
-      {/* WINTER POINTS (owner, 2026-11-08), only while the event runs. */}
-      <WinterPointsRow />
-      {/* LEADERBOARDS, people and groups (owner, 2026-12-04). */}
-      <LeaderboardsRow />
       {/* WHO SEES YOUR CALENDAR is a switch in Varsity Mode's Settings
           (owner, 2026-09-30) — it was a row here. */}
 
