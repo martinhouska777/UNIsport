@@ -26,6 +26,8 @@ export function useWinterConfig(teamId: string | null | undefined) {
     config: null,
     ready: false,
   });
+  // Bumped after a change on this phone (joining a team): read it again.
+  const [version, setVersion] = useState(0);
   if (state.teamId !== teamId) setState({ teamId, config: null, ready: false });
   useEffect(() => {
     if (teamId === undefined) return;
@@ -36,8 +38,8 @@ export function useWinterConfig(teamId: string | null | undefined) {
     return () => {
       active = false;
     };
-  }, [teamId]);
-  return { config: state.config, ready: state.ready };
+  }, [teamId, version]);
+  return { config: state.config, ready: state.ready, reload: () => setVersion((v) => v + 1) };
 }
 
 export type Standings = {

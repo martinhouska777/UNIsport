@@ -101,6 +101,33 @@ export async function saveWinterPoints(
   return {};
 }
 
+/** Join a winter points team (null = leave yours), in the draft and the published config. */
+export async function joinWinterTeam(teamId: string | null, wpTeam: string | null, userId: string | null): Promise<{ error?: string }> {
+  configCache.delete(teamId ?? "local");
+  if (!teamId || !hasSupabaseEnv()) {
+    if (typeof window !== "undefined" && userId) {
+      const prev = loadLocal();
+      const place = (d: WinterPoints | null) =>
+        d && {
+          ...d,
+          teams: d.teams.map((t) => ({
+            ...t,
+            members: [...t.members.filter((p) => p !== userId), ...(t.id === wpTeam ? [userId] : [])],
+          })),
+        };
+      window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: place(prev.draft), config: place(prev.config) }));
+    }
+    return {};
+  }
+  const supabase = createClient();
+  const { error } = await supabase.rpc("varsity_join_winter_team", { p_team: teamId, p_wp_team: wpTeam });
+  if (error) {
+    console.error("joinWinterTeam:", error.message);
+    return { error: error.message };
+  }
+  return {};
+}
+
 /* ── a logged session, as the rules read it ── */
 export const logToWp = (l: LogEntry): WpLog => ({
   id: l.id,

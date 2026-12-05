@@ -7,6 +7,10 @@
   and the i in the corner opens the points, the limits and the rules and prizes.
   Everything is counted from the sessions the team logged
   (lib/varsity/winterPoints.ts).
+
+  Someone on no team joins one here, from Join a team over the tabs or from a
+  team's own sheet, and leaves theirs from its sheet (owner, 2026-12-05: "make
+  it so people can join them"; db/varsity_winter_join_2026-12-05.sql).
 */
 import { useState } from "react";
 import Link from "next/link";
@@ -17,6 +21,7 @@ import { IconArrowLeft, IconChevronRight, IconInfo } from "@/components/icons";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import { useWinterConfig, useWinterStandings } from "@/components/varsity/winter/useWinter";
+import { joinWinterTeam } from "@/lib/varsity/winterPointsStore";
 import WinterDayCard, { Dot } from "@/components/varsity/winter/WinterDayCard";
 import {
   activityDetail,
@@ -41,7 +46,12 @@ import {
 } from "@/lib/varsity/winterPoints";
 
 type Tab = "teams" | "people" | "classes";
-type Open = { k: "team"; id: string } | { k: "class"; id: string } | { k: "person"; id: string } | { k: "rules" };
+type Open =
+  | { k: "team"; id: string }
+  | { k: "class"; id: string }
+  | { k: "person"; id: string }
+  | { k: "rules" }
+  | { k: "join" };
 
 function Rank({ n, value }: { n: number; value: number }) {
   const medal = n <= 3 && value > 0 ? wpRankColors[n - 1] : undefined;
@@ -119,11 +129,13 @@ export default function WinterStandings() {
   const { userId } = useAppState();
   const { membership } = useMembership();
   const teamId = membership ? membership.teamId : undefined;
-  const { config, ready: cfgReady } = useWinterConfig(teamId);
+  const { config, ready: cfgReady, reload } = useWinterConfig(teamId);
   const st = useWinterStandings(teamId, userId, config);
   const [tab, setTab] = useState<Tab>("teams");
   const [week, setWeek] = useState<WeekPick | null>(null);
   const [open, setOpen] = useState<Open[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   const header = (title: string, info: boolean) => (
     <div className="mb-3 flex items-center gap-2">
@@ -244,7 +256,24 @@ export default function WinterStandings() {
   }
 
   const top = open[open.length - 1];
-  const close = () => setOpen([]);
+  const close = () => {
+    setOpen([]);
+    setJoinError(null);
+  };
+  const join = async (wpTeam: string | null) => {
+    if (busy || teamId === undefined) return;
+    setBusy(true);
+    setJoinError(null);
+    const r = await joinWinterTeam(teamId, wpTeam, userId);
+    setBusy(false);
+    if (r.error) {
+      setJoinError("Couldn't save. Try again.");
+      return;
+    }
+    close();
+    reload();
+  };
+  const errorLine = joinError && <p className="mt-3 text-center text-[13px] font-medium text-danger">{joinError}</p>;
   const personRow = (pid: string, v: number) => (
     <StandRow key={pid} label={nameOf(pid)} value={v} you={pid === userId} chevron onClick={() => push({ k: "person", id: pid }, true)} />
   );
@@ -255,6 +284,30 @@ export default function WinterStandings() {
     if (t) {
       const vals = t.members.map((p) => ({ p, v: personValue(sc, p, wk, cur) })).sort((a, b) => b.v - a.v);
       const N = P.lim.top.v;
+      const action =
+        t === myTeam ? (
+          <div className="mt-3">
+            <ListCard>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => join(null)}
+                className="w-full px-4 py-3.5 text-left text-[14px] font-medium text-danger active:bg-surface-2 disabled:opacity-60"
+              >
+                Leave team
+              </button>
+            </ListCard>
+          </div>
+        ) : !myTeam ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => join(t.id)}
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl bg-primary text-[15px] font-semibold text-primary-contrast active:opacity-90 disabled:opacity-60"
+          >
+            Join
+          </button>
+        ) : null;
       sheet = (
         <Sheet title={t.name} aside={<Total v={teamValue(P, sc, t, wk, cur)} />} onClose={close}>
           {!vals.length ? (
@@ -269,9 +322,31 @@ export default function WinterStandings() {
               {vals.length > N && <ListCard>{vals.slice(N).map((x) => personRow(x.p, x.v))}</ListCard>}
             </div>
           )}
+          {action}
+          {errorLine}
         </Sheet>
       );
     }
+  } else if (top?.k === "join") {
+    sheet = (
+      <Sheet title="Join a team" onClose={close}>
+        <ListCard>
+          {P.teams.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              disabled={busy}
+              onClick={() => join(t.id)}
+              className="flex min-h-[50px] w-full items-center gap-2.5 px-4 py-2 text-left active:bg-surface-2 disabled:opacity-60"
+            >
+              <Dot color={t.color} />
+              <span className="min-w-0 flex-1 text-[15px] text-text">{t.name}</span>
+            </button>
+          ))}
+        </ListCard>
+        {errorLine}
+      </Sheet>
+    );
   } else if (top?.k === "class") {
     const members = classes.find((x) => x.c === top.id)?.members ?? [];
     const cv = members.map((p) => ({ p, v: personValue(sc, p, wk, cur) })).sort((a, b) => b.v - a.v);
@@ -382,6 +457,15 @@ export default function WinterStandings() {
     <div className="mx-auto w-full max-w-screen-sm px-3.5 pb-10 pt-3.5">
       {header(P.name, true)}
       <div className="flex flex-col gap-3">
+        {!myTeam && P.teams.length > 0 && userId && (
+          <button
+            type="button"
+            onClick={() => setOpen([{ k: "join" }])}
+            className="flex h-12 w-full items-center justify-center rounded-2xl bg-primary text-[15px] font-semibold text-primary-contrast active:opacity-90"
+          >
+            Join a team
+          </button>
+        )}
         <Segmented options={tabs} value={shownTab} onChange={(k) => setTab(k)} size="md" full ariaLabel="Standings" />
         {cur > 0 && (
           <div className="overflow-x-auto [scrollbar-width:none]">
