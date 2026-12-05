@@ -74,20 +74,12 @@ export function lastHome(): string | null {
   old install), once per opening. A signed-in phone has the Supabase cookie
   (sb-…-auth-token), readable here. The page is hidden while it moves on, so
   the website never shows.
+
+  Kept as ONE plain string with the keys passed in at the end: the production
+  build folded the old mix of quotes and template strings and dropped a piece
+  of it, so the live script did not parse and never ran (found 2026-12-05).
 */
-export const LAUNCH_SCRIPT =
-  "(function(){try{" +
-  'var n=navigator,p=location.pathname;' +
-  'if(!(matchMedia("(display-mode: standalone)").matches||n.standalone===true||/UNIsportApp/.test(n.userAgent)))return;' +
-  'if(p!=="/"&&p!=="/match"&&p!=="/gyms")return;' +
-  'if(sessionStorage.getItem("unisport.launched"))return;' +
-  'sessionStorage.setItem("unisport.launched","1");' +
-  'var t="/login";' +
-  'if(/(^|; *)sb-[^=]*-auth-token/.test(document.cookie)){' +
-  `var h=localStorage.getItem("${LAST_HOME}");t=h&&h.indexOf("/varsity")===0?"/varsity/home":"/match"}` +
-  // Not known to be on a team on this phone yet: Match checks once it knows.
-  `if(t==="/match")sessionStorage.setItem("${LAUNCH_CHECK}","1");` +
-  "if(t===p)return;" +
-  'document.documentElement.style.visibility="hidden";' +
-  "location.replace(t)" +
-  "}catch(e){}})();";
+const LAUNCH_BODY =
+  'function(K,C){try{var n=navigator,p=location.pathname;if(!(matchMedia("(display-mode: standalone)").matches||n.standalone===true||/UNIsportApp/.test(n.userAgent)))return;if(p!=="/"&&p!=="/match"&&p!=="/gyms")return;if(sessionStorage.getItem("unisport.launched"))return;sessionStorage.setItem("unisport.launched","1");var t="/login";if(/(^|; *)sb-[^=]*-auth-token/.test(document.cookie)){var h=localStorage.getItem(K);t=h&&h.indexOf("/varsity")===0?"/varsity/home":"/match"}if(t==="/match")sessionStorage.setItem(C,"1");if(t===p)return;document.documentElement.style.visibility="hidden";location.replace(t)}catch(e){}}';
+
+export const LAUNCH_SCRIPT = "(" + LAUNCH_BODY + ")(" + JSON.stringify(LAST_HOME) + "," + JSON.stringify(LAUNCH_CHECK) + ");";
