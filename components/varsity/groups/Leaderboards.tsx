@@ -10,12 +10,12 @@
 
   THE DROPDOWN, top left (owner, 2026-12-05: "in leaderboards make it also like
   on top left filter and you can put there like all of the types of workouts",
-  "dropdown filter"): All workouts, or one of the Types a workout is logged as
+  "dropdown filter"): Time trained, or one of the Types a workout is logged as
   (Erg, Water, Weights, Core, Stretching, Run, Bike, Other). Picked, it is
-  solid school colour, like every applied filter. All workouts is time only,
-  and so is a Type with no metres (Weights, Core, Stretching); a Type with
-  metres also has Distance, its own metres (owner, 2026-12-05: "all workouts
-  just do time now it shows kilometres rowed and it's confusing").
+  solid school colour, like every applied filter. Time trained is every
+  workout added up by time, with no Distance switch; a Type has Distance (its
+  own metres) and Time (owner, 2026-12-05: "instead of all workouts do time
+  trained and there it will be just time otherwise make it as it was").
 
   A person opens their calendar, the same window as on the Team roster, so the
   board leads to the workouts and photos behind it. A group opens its people.
@@ -44,7 +44,6 @@ import {
   extraOptions,
   isOfType,
   logCategoryMeta,
-  logFieldsFor,
   type FlexOption,
 } from "@/lib/varsity/coachPlan";
 import { useWinterConfig } from "@/components/varsity/winter/useWinter";
@@ -103,7 +102,7 @@ export default function Leaderboards() {
   const [measurePick, setMeasure] = useState<Measure>("distance");
   const [typePick, setTypePick] = useState<string>("all");
   const type = extraOptions.find((o) => typeKey(o) === typePick) ?? null;
-  const hasDistance = !!type && logFieldsFor(type.category).metres;
+  const hasDistance = !!type;
   const measure: Measure = hasDistance ? measurePick : "time";
   const { config: wp } = useWinterConfig(teamId);
   const acts = wp?.acts ?? [];
@@ -246,7 +245,7 @@ export default function Leaderboards() {
                   : "border-border bg-surface text-text"
               }`}
             >
-              <option value="all">All workouts</option>
+              <option value="all">Time trained</option>
               {extraOptions.map((o) => (
                 <option key={typeKey(o)} value={typeKey(o)}>
                   {typeLabel(o)}
