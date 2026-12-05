@@ -160,6 +160,9 @@ own words, the date. Newest at the bottom of each part.
     ski, and Erg's UT2, UT1 and Hard; the pick is what the session counts as, so no separate
     "Counts as" for those. (2026-12-05: "add to the type stratching and core oberall make sure
     when you log workout there are all options like on the sheet we had".)
+    A scanned C2, RP3 or BikeErg monitor photo shows under the scan button as soon as it is in,
+    the photo row's tile with an × to take it off, and again when the log reopens. (2026-12-05:
+    "when youre scanning c2 or rp 3 when you upload it show the photo there".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

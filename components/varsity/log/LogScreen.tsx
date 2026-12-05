@@ -353,7 +353,8 @@ function LogEditor({
   const [photo, setPhoto] = useState<string | null>(null); // a new one, not yet saved
   const [photoBusy, setPhotoBusy] = useState(false);
   const [dropPhoto, setDropPhoto] = useState(false); // the saved one, taken off
-  const savedPhotoPath = photoMode === "add" && !dropPhoto ? (existing?.photoPath ?? null) : null;
+  // A scanned session's photo is the same saved photo, so it shows again when the log reopens.
+  const savedPhotoPath = photoMode && !dropPhoto ? (existing?.photoPath ?? null) : null;
   const [savedPhoto, setSavedPhoto] = useState<{ path: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!savedPhotoPath) return;
@@ -363,8 +364,8 @@ function LogEditor({
       active = false;
     };
   }, [savedPhotoPath]);
-  const shownPhoto =
-    photo ?? (savedPhotoPath && savedPhoto?.path === savedPhotoPath ? savedPhoto.url : null);
+  const savedUrl = savedPhotoPath && savedPhoto?.path === savedPhotoPath ? savedPhoto.url : null;
+  const shownPhoto = photo ?? savedUrl;
   const pickPhoto = (file: File | undefined) => {
     if (!file) return;
     setPhotoBusy(true);
@@ -476,6 +477,23 @@ function LogEditor({
   const labelCls = "mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted";
   const pick = (on: boolean) =>
     on ? "border-primary bg-primary-tint text-primary" : "border-border bg-surface text-text";
+
+  // One photo tile: the picture with an × to take it off.
+  const photoTile = (src: string, onRemove: () => void) => (
+    <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-surface-2">
+      {/* A data URL or a signed storage url — neither goes through next/image. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="Session photo" className="h-full w-full object-cover" />
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label="Remove photo"
+        className="tap44 press-icon absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-background/80 text-text backdrop-blur hover:text-danger"
+      >
+        <IconX size={11} />
+      </button>
+    </div>
+  );
 
   // The type chips. An extra log picks from everything; a flex day picks from
   // what a flex day can be. The dot is the colour the calendar draws it in.
@@ -811,6 +829,18 @@ function LogEditor({
                 </p>
               )}
               {scanMsg && <p className="mt-1.5 text-[11px] text-muted">{scanMsg}</p>}
+              {/* THE MONITOR PHOTO, once it is in (owner, 2026-12-05: "when youre
+                  scanning c2 or rp 3 when you upload it show the photo there"):
+                  the photo row's tile, under the button. */}
+              {(scanned.image ?? savedUrl) && (
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {photoTile(scanned.image ?? savedUrl!, () => {
+                    setScanned((prev) => ({ ...prev, image: null }));
+                    setScanFilled(false);
+                    if (existing?.photoPath) setDropPhoto(true);
+                  })}
+                </div>
+              )}
             </>
           )}
 
@@ -954,19 +984,7 @@ function LogEditor({
               />
               <div className="grid grid-cols-4 gap-2">
                 {shownPhoto ? (
-                  <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-surface-2">
-                    {/* A data URL or a signed storage url — neither goes through next/image. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={shownPhoto} alt="Session photo" className="h-full w-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={removePhoto}
-                      aria-label="Remove photo"
-                      className="tap44 press-icon absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-background/80 text-text backdrop-blur hover:text-danger"
-                    >
-                      <IconX size={11} />
-                    </button>
-                  </div>
+                  photoTile(shownPhoto, removePhoto)
                 ) : (
                   <button
                     type="button"
@@ -1608,4 +1626,5 @@ export default function LogScreen() {
     </Suspense>
   );
 }
+
 
