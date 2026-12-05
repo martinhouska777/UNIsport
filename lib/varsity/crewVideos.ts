@@ -23,6 +23,7 @@
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { rosterById, seatLabel, type Boat, type Side } from "./coachLineup";
+import { pastRosterById } from "./pastCrews";
 import { dayKeyLabel, parseSessionKey, sessionLabel } from "./coachPlan";
 import { fetchPlan } from "./planStore";
 import {
@@ -71,11 +72,11 @@ const BUCKET = "crew-videos";
 export function crewFromBoat(boat: Boat): CrewSeat[] {
   const out: CrewSeat[] = [];
   boat.seats.forEach((s, i) => {
-    const a = s.athleteId ? rosterById[s.athleteId] : null;
+    const a = s.athleteId ? (rosterById[s.athleteId] ?? pastRosterById[s.athleteId]) : null;
     if (a) out.push({ seat: seatLabel(i), athleteId: a.id, name: a.name, side: a.side });
   });
   if (boat.hasCox && boat.coxId) {
-    const c = rosterById[boat.coxId];
+    const c = rosterById[boat.coxId] ?? pastRosterById[boat.coxId];
     if (c) out.push({ seat: "C", athleteId: c.id, name: c.name, side: c.side, cox: true });
   }
   return out;

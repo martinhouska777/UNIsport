@@ -199,6 +199,13 @@ own words, the date. Newest at the bottom of each part.
     empty days, today marked, "Nothing scheduled for today." and the coach's note at the bottom,
     never a "No plan published yet" message. (2026-12-05: "in home screen instead of no plan
     published do everything there should be just empty", "there also should be note from coach".)
+    The team's real past training stays in the app: the HUBC fall sheets (weeks 1 to 12) and their
+    published lineup sheets are on the calendar, put back by `db/varsity_restore_fall_2026-12-05.sql`.
+    What the 2026-12-05 erase was for is the boards and results (8x500m, water results), not the
+    plan. Home names no block: no "HUBC FALL 2026" and no "Week 10 of 15" over the week. A flex day
+    the sheet colours green, yellow or red keeps that zone's colour. (2026-12-05: "put there the past
+    real training and lineups there were in past weeks", "dont name the blocks though just when
+    somebody click the calendar they will see it there".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

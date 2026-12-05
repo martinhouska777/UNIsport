@@ -56,7 +56,10 @@ export function kindOf(s: Session): SessionKind {
     case "weights":
       return "weights";
     case "flex":
-      return "flex";
+      // A flex day the coach's sheet colours by zone ("75' erg, 90' bike,
+      // 60' run" in green) keeps that colour; one without a zone stays grey.
+      if (!s.intensity) return "flex";
+      return s.intensity === "hard" ? "hard" : s.intensity === "UT1" ? "ut1" : "ut2";
     default: // water / erg
       // All three of the coach's intensities are their own colour. UT1 used to
       // be painted as UT2, which made a month of rate work look like a month of

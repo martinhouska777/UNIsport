@@ -34,7 +34,6 @@ import {
   kindBlock,
   kindLegend,
   type HomeData,
-  type Greeting as GreetingData,
   type Race as RaceData,
   type DaySession,
   type WeekDay,
@@ -513,7 +512,6 @@ function DayDetail({ d, onClose }: { d: WeekDay; onClose: () => void }) {
 function WeekStrip({
   weeks,
   startIndex,
-  greeting,
   race,
   selected,
   onSelect,
@@ -521,8 +519,6 @@ function WeekStrip({
 }: {
   weeks: WeekView[];
   startIndex: number;
-  /** The block's name and "Week 10 of 15" — this section's heading now. */
-  greeting: GreetingData;
   /** The next race, one small line under the plan's name (see RaceLine). */
   race: RaceData | null;
   selected: WeekDay | null;
@@ -584,19 +580,10 @@ function WeekStrip({
   return (
     <div data-tour="varsity-home-plan" className="px-3 pt-4">
       <div className="flex items-center justify-between gap-3 px-0.5 pb-2">
-        {/* The heading names the PLAN, not the category. "Training Plan" told
-            you what the thing under it was, which the calendar already does;
-            "SPRING BLOCK · Week 10 of 15" tells you which plan and how far in
-            (owner, 2026-09-13 — it used to sit up in the greeting). */}
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
-              {greeting.block}
-            </span>
-            <span className="flex-shrink-0 text-[11px] text-muted">{greeting.week}</span>
-          </div>
-          {race && <RaceLine r={race} />}
-        </div>
+        {/* No block name or "Week 10 of 15" up here: the plan is simply on
+            the calendar (owner, 2026-12-05: "dont name the blocks though just
+            when somebody click the calendar they will see it there"). */}
+        <div className="min-w-0">{race && <RaceLine r={race} />}</div>
         {/* The week always lives on the page; Month opens the whole thing
             full-screen and the X drops you back here. */}
         <button
@@ -1150,7 +1137,6 @@ function HomeScreenInner() {
       <WeekStrip
         weeks={data.weeks}
         startIndex={data.weekIndex}
-        greeting={data.greeting}
         race={data.race}
         selected={onToday ? null : viewDay}
         onSelect={(d) => {

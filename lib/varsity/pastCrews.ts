@@ -1,0 +1,78 @@
+/*
+  THE CREWS THAT ROWED BEFORE VARSITY WENT REAL. The fall lineups put back on
+  2026-12-05 (owner: "put there the past real training and lineups there
+  were") seat people by the ids of the old typed-in team sheet, which is no
+  longer the team (the team is only who joined). These names are only for
+  drawing those past boats: nobody here is in the builder's pool, on the
+  leaderboards or on Team.
+*/
+import type { Athlete } from "./coachLineup";
+
+const list: Athlete[] = [
+  { id: "cate-frerichs", initials: "CF", name: "Cate Frerichs", side: "B", cox: true },
+  { id: "micah-john", initials: "MJ", name: "Micah John", side: "B", cox: true },
+  { id: "iris-hennin", initials: "IH", name: "Iris Hennin", side: "B", cox: true },
+  { id: "nick-yoo", initials: "NY", name: "Nick Yoo", side: "B", cox: true },
+  { id: "nat-toms", initials: "NT", name: "Nat Toms", side: "B", cox: true },
+  { id: "abbi-park", initials: "AP", name: "Abbi Park", side: "B", cox: true },
+  { id: "helena-inzerillo", initials: "HI", name: "Helena Inzerillo", side: "B", cox: true },
+  { id: "miller", initials: "Mi", name: "Miller", side: "B", cox: true },
+  { id: "branco", initials: "Br", name: "Branco", side: "B", cox: true },
+  { id: "grieser", initials: "Gr", name: "Grieser", side: "B", cox: true },
+  { id: "asante-kiio", initials: "AK", name: "Asante Kiio", side: "P" },
+  { id: "luca-vicino", initials: "LV", name: "Luca Vicino", side: "S" },
+  { id: "marcus-chung", initials: "MC", name: "Marcus Chung", side: "P" },
+  { id: "mason-cruz-abrams", initials: "MCr", name: "Mason Cruz-Abrams", side: "S" },
+  { id: "o-cruz-abrams", initials: "OC", name: "O Cruz-Abrams", side: "P" },
+  { id: "jack-dorney", initials: "JD", name: "Jack Dorney", side: "S" },
+  { id: "alexander-grundy", initials: "AG", name: "Alexander Grundy", side: "P" },
+  { id: "george-farkas", initials: "GF", name: "George Farkas", side: "S" },
+  { id: "sam-gallaudet", initials: "SG", name: "Sam Gallaudet", side: "P" },
+  { id: "martin-houska", initials: "MH", name: "Martin Houska", side: "S" },
+  { id: "marco-gandola", initials: "MG", name: "Marco Gandola", side: "S" },
+  { id: "apostolos-lykomitros", initials: "AL", name: "Apostolos Lykomitros", side: "P" },
+  { id: "tyler-horler", initials: "TH", name: "Tyler Horler", side: "S" },
+  { id: "teddy-plimpton", initials: "TP", name: "Teddy Plimpton", side: "P" },
+  { id: "sam-davidson", initials: "SD", name: "Sam Davidson", side: "S" },
+  { id: "jordan-dykema", initials: "JDy", name: "Jordan Dykema", side: "P" },
+  { id: "jack-hansen-knarhoi", initials: "JH", name: "Jack Hansen-Knarhoi", side: "P" },
+  { id: "owen-finnerty", initials: "OF", name: "Owen Finnerty", side: "S" },
+  { id: "marco-vicino", initials: "MV", name: "Marco Vicino", side: "P" },
+  { id: "pierce-lapham", initials: "PL", name: "Pierce Lapham", side: "S" },
+  { id: "julian-paul", initials: "JP", name: "Julian Paul", side: "S" },
+  { id: "ben-scott", initials: "BS", name: "Ben Scott", side: "P" },
+  { id: "sam-woodgate", initials: "SW", name: "Sam Woodgate", side: "S" },
+  { id: "mike-thomas", initials: "MT", name: "Mike Thomas", side: "P" },
+  { id: "joseph-baker", initials: "JB", name: "Joseph Baker", side: "S" },
+  { id: "adam-cech", initials: "AC", name: "Adam Cech", side: "S" },
+  { id: "alex-sanchez-fretz", initials: "AS", name: "Alex Sanchez-Fretz", side: "P" },
+  { id: "leo-bessler", initials: "LB", name: "Leo Bessler", side: "S" },
+  { id: "joshua-brangan", initials: "JBr", name: "Joshua Brangan", side: "P" },
+  { id: "bob-rawlinson", initials: "BR", name: "Bob Rawlinson", side: "S" },
+  { id: "ben-schnalke", initials: "BSc", name: "Ben Schnalke", side: "P" },
+  { id: "jack-sulger", initials: "JS", name: "Jack Sulger", side: "P" },
+  { id: "elam-hughes", initials: "EH", name: "Elam Hughes", side: "S" },
+  { id: "owen-marcovitz", initials: "OM", name: "Owen Marcovitz", side: "P" },
+  { id: "will-fowler", initials: "WF", name: "Will Fowler", side: "S" },
+  { id: "kevin-weldon", initials: "KW", name: "Kevin Weldon", side: "S" },
+  { id: "leyth-sousou", initials: "LS", name: "Leyth Sousou", side: "P" },
+  { id: "cameron-beyki", initials: "CB", name: "Cameron Beyki", side: "S" },
+  { id: "max-morehead", initials: "MM", name: "Max Morehead", side: "P" },
+  { id: "george-burney", initials: "GB", name: "George Burney", side: "S" },
+  { id: "alp-karadogan", initials: "AK2", name: "Alp Karadogan", side: "S" },
+  { id: "kynan-tallec-botos", initials: "KT", name: "Kynan Tallec-Botos", side: "P" },
+  { id: "ryan-cornelius", initials: "RC", name: "Ryan Cornelius", side: "S" },
+  { id: "charles-richards", initials: "CR", name: "Charles Richards", side: "P" },
+  { id: "cleugh", initials: "Cl", name: "Cleugh", side: "P" },
+  { id: "elias", initials: "El", name: "Elias", side: "S" },
+  { id: "obyrne", initials: "OB", name: "O'Byrne", side: "P" },
+  { id: "wu", initials: "Wu", name: "Wu", side: "P" },
+  { id: "rabinovitz", initials: "Rb", name: "Rabinovitz", side: "P" },
+  { id: "wolskel", initials: "Wo", name: "Wolskel", side: "P" },
+  { id: "hazen", initials: "Hz", name: "Hazen", side: "S" },
+  { id: "saeed", initials: "Sa", name: "Saeed", side: "S" },
+  { id: "schinnerl", initials: "Sc", name: "Schinnerl", side: "P" },
+  { id: "yu", initials: "Yu", name: "Yu", side: "S" },
+];
+
+export const pastRosterById: Record<string, Athlete> = Object.fromEntries(list.map((a) => [a.id, a]));

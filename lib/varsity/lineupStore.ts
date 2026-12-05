@@ -8,6 +8,7 @@
 */
 import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
 import { rosterById, boatTypes, seatLabel, carryBoats, whenRosterLoaded, type Boat } from "./coachLineup";
+import { pastRosterById } from "./pastCrews";
 import { parseSessionKey } from "./coachPlan";
 import { isPushOffTime, type Lineup } from "./home";
 import type { SeatIdentity } from "./athleteProfile";
@@ -283,7 +284,8 @@ function boatToLineup(
   dayKey?: string,
 ): Lineup {
   const fill = (athleteId: string | null) => {
-    const a = athleteId ? rosterById[athleteId] : undefined;
+    // A past boat seats people from the old team sheet (pastCrews).
+    const a = athleteId ? (rosterById[athleteId] ?? pastRosterById[athleteId]) : undefined;
     return {
       init: a?.initials ?? "—",
       name: a?.name ?? "—",
