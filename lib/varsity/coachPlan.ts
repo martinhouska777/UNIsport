@@ -96,7 +96,8 @@ export const logCategoryMeta: Record<LogCategory, { label: string; color: string
     metres  whether it asks for a distance
     split   the split row's label, or null for none
     photo   "scan" = the monitor scan is the photo, "add" = a plain photo can be
-            added, null = no photo (weights: "not lift")
+            added (weights too since 2026-12-05: "in water and weight etc put there the
+            add picture"), null = no photo
     scan    the editor's scan button, on the kinds with a monitor that can be
             read (owner, 2026-10-11: "bike and erg have scanning", water not)
   Anything not listed (a log saved under an old category) asks what "other" does.
@@ -112,7 +113,7 @@ export const logFields: Partial<Record<LogCategory, LogFields>> = {
   bike: { metres: true, split: "Split /1000m", photo: "scan", scan: "Scan BikeErg monitor" },
   run: { metres: true, split: "Pace /km", photo: "add", scan: null },
   water: { metres: true, split: null, photo: "add", scan: null },
-  weights: { metres: false, split: null, photo: null, scan: null },
+  weights: { metres: false, split: null, photo: "add", scan: null },
   other: { metres: true, split: null, photo: "add", scan: null },
 };
 export const logFieldsFor = (category: string | null | undefined): LogFields =>

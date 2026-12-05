@@ -267,8 +267,6 @@ function LogEditor({
      Minutes and Metres, weights is Minutes, a bike's split is per 1000 m, a
      run's is a pace per km (owner, 2026-10-11). */
   const fields = logFieldsFor(category);
-  // The flex chip picked, for its own photo heading (Small boats: SpeedCoach).
-  const flexPick = isFlex ? flexCategories.find((o) => o.category === category) : undefined;
   const [minutes, setMinutes] = useState<string>(start.minutes);
   const [metres, setMetres] = useState<string>(start.metres);
   const [split, setSplit] = useState<string>(start.split);
@@ -935,6 +933,38 @@ function LogEditor({
             </>
           )}
 
+          {/* EVERY OTHER KIND: the erg's Add picture, with no AI, in the same
+              place above Result (owner, 2026-12-05: "in water and weight etc
+              put there the add picture between result and zone like in erg").
+              No `capture` on the input, so a phone offers the camera or the
+              gallery. The picture shows under it with an × to take it off. */}
+          {photoMode === "add" && (
+            <>
+              <input
+                ref={photoRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  pickPhoto(e.target.files?.[0]);
+                  e.target.value = ""; // the same file can be picked again
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => photoRef.current?.click()}
+                disabled={photoBusy}
+                className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
+              >
+                <IconImage size={20} />
+                Add picture
+              </button>
+              {shownPhoto && (
+                <div className="mt-2 grid grid-cols-4 gap-2">{photoTile(shownPhoto, removePhoto)}</div>
+              )}
+            </>
+          )}
+
           <div className="mb-2 mt-6 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Result</span>
             {fromPlan && (
@@ -1057,39 +1087,6 @@ function LogEditor({
               className={`${inputCls} resize-none overflow-hidden leading-snug`}
             />
           </label>
-
-          {/* One photo, the student Log session's tile: a dashed plus until
-              there is one, then the picture with an × to take it off. */}
-          {photoMode === "add" && (
-            <>
-              <div className={labelCls}>{flexPick?.photo ?? "Photo"}</div>
-              <input
-                ref={photoRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  pickPhoto(e.target.files?.[0]);
-                  e.target.value = ""; // the same file can be picked again
-                }}
-              />
-              <div className="grid grid-cols-4 gap-2">
-                {shownPhoto ? (
-                  photoTile(shownPhoto, removePhoto)
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => photoRef.current?.click()}
-                    disabled={photoBusy}
-                    aria-label="Add photo"
-                    className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface text-muted active:text-primary disabled:opacity-50"
-                  >
-                    <IconPlus size={20} />
-                  </button>
-                )}
-              </div>
-            </>
-          )}
         </div>
       </div>
 

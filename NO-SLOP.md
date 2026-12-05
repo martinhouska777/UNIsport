@@ -168,6 +168,12 @@ own words, the date. Newest at the bottom of each part.
     monitor photo with no AI read, so the numbers are typed in by hand. (2026-12-05: "make it so
     people can log manually and add picture so it doesnt use ai all the time", "for the red
     button put there like ai mark".)
+    Every other Type (Water, Weights, Core, Stretching, Run, Bike without a BikeErg, Other) has
+    the same Add picture button in the same place, between Zone and Result, with no AI and no
+    heading; it opens the camera or the gallery, and the picture shows under it. Weights takes a
+    picture too now. (2026-12-05: "in water and weight etc put there the add picture between
+    result and zone like in erg but dont put thre the ai jsut the add picture adn you ccan take a
+    picture or from galery".)
     A teammate's card (Profile, Team, a person) has a Workouts rectangle under Calendar, the
     same row, opening what they did day by day: each day's winter points in the school colour
     beside the date, each workout's points on its right and why one scored nothing under it.
