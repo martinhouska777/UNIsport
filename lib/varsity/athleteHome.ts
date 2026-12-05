@@ -67,6 +67,25 @@ export function kindOf(s: Session): SessionKind {
   }
 }
 
+/*
+  A LOGGED SESSION'S COLOUR KIND (owner, 2026-12-05: "bike is grey it should be
+  green if its ut 2"). The plan's session when it came from one; otherwise the
+  zone it was logged at (UT2 green, UT1 yellow, Hard red); otherwise weights,
+  flex and off by their category. Null when there is nothing to read: the
+  caller falls back to the category's own colour.
+*/
+export function logKindOf(
+  l: { category: string | null; intensity?: string | null },
+  planned?: Session,
+): SessionKind | null {
+  if (planned) return kindOf(planned);
+  if (l.intensity === "hard") return "hard";
+  if (l.intensity === "UT1") return "ut1";
+  if (l.intensity === "UT2") return "ut2";
+  if (l.category === "weights" || l.category === "flex" || l.category === "off") return l.category;
+  return null;
+}
+
 // Category fallback label, used when the coach didn't type a description.
 function categoryLabel(s: Session): string {
   if (s.category === "off") return "OFF";

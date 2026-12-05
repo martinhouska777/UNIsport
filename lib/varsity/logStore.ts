@@ -37,6 +37,9 @@ export type LogEntry = {
      and on a table that predates db/varsity_winter_points.sql. */
   wpActivity?: string | null;
   heartRate?: boolean | null;
+  /* UT2, UT1 or "hard": the zone it was done at, so it is coloured like the
+     plan's sessions (db/varsity_log_zone_2026-12-05.sql). Null when none. */
+  intensity?: string | null;
   // The monitor photo it was scanned from (log-photos bucket), or null. Never
   // part of a draft: only a fresh scan sets it (attachLogPhoto), so editing the
   // numbers by hand keeps the picture they came off.
@@ -84,6 +87,7 @@ type Row = {
   photo_path?: string | null; // absent until db/varsity_log_photos.sql has run
   wp_activity?: string | null; // absent until db/varsity_winter_points.sql has run
   heart_rate?: boolean | null;
+  intensity?: string | null;
 };
 
 const rowToEntry = (r: Row): LogEntry => ({
@@ -102,6 +106,7 @@ const rowToEntry = (r: Row): LogEntry => ({
   photoPath: r.photo_path ?? null,
   wpActivity: r.wp_activity ?? null,
   heartRate: r.heart_rate ?? null,
+  intensity: r.intensity ?? null,
 });
 
 const draftToRow = (athleteId: string, d: LogDraft) => ({
@@ -120,6 +125,7 @@ const draftToRow = (athleteId: string, d: LogDraft) => ({
   // Sent only when the Log screen showed winter points, so a save never names
   // a column the database doesn't have yet.
   ...(d.wpActivity !== undefined ? { wp_activity: d.wpActivity, heart_rate: d.heartRate ?? null } : {}),
+  ...(d.intensity !== undefined ? { intensity: d.intensity } : {}),
 });
 
 /* ── localStorage fallback (no Supabase env) ── */

@@ -26,7 +26,8 @@ import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { useAppState } from "@/components/AppState";
 import { fetchPlan, type Plan } from "@/lib/varsity/planStore";
 import { sessionColor } from "@/lib/varsity/coachPlan";
-import { prescribedForDay } from "@/lib/varsity/athleteHome";
+import { logKindOf, prescribedForDay } from "@/lib/varsity/athleteHome";
+import { kindColor } from "@/lib/varsity/home";
 import {
   sessionLabel,
   logCategoryMeta,
@@ -111,7 +112,18 @@ const extraCategories = extraOptions;
   "50' UT1"). The kind is the tag beside it and the minutes the line under it,
   so neither is said twice. Typing in the field takes over the name.
 */
-const hasZone = (category: string) => !!categoryMeta[category as Category]?.hasIntensity;
+/* Erg, Water, Bike and Run ask the zone, and it is needed to save (owner,
+   2026-12-05: "bike is grey it should be green if its ut 2", "make people so
+   they need to put there zone to save it and mark it by star what is needed").
+   It is kept on the log and colours it the way the plan's sessions are. */
+const zoneCategories = new Set(["erg", "water", "bike", "run"]);
+const hasZone = (category: string) => zoneCategories.has(category);
+/* The red star on what has to be filled in before Save (NO-SLOP 8). */
+const Req = () => (
+  <span className="ml-1 text-danger" title="Required">
+    *
+  </span>
+);
 function autoTitle(category: string, minutes: string, metres: string, zone: string | null, sub: string | null): string {
   const m = Number(metres) || 0;
   const min = Number(minutes) || 0;
@@ -271,7 +283,9 @@ function LogEditor({
   const [wpAct, setWpAct] = useState<string | null>(existing?.wpActivity ?? null);
   const savedKey = keyOfActivity(existing?.wpActivity, wp?.acts);
   const zone =
-    zonePick !== undefined ? zonePick : savedKey === "ut1" ? "UT1" : savedKey === "hard" ? "hard" : null;
+    zonePick !== undefined
+      ? zonePick
+      : (existing?.intensity ?? (savedKey === "ut1" ? "UT1" : savedKey === "hard" ? "hard" : null));
   const subList = subOptions[category as keyof typeof subOptions];
   const sub =
     subPick !== undefined
@@ -539,7 +553,12 @@ function LogEditor({
     );
   };
   const zoneRow = (
-    <div className="mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+    <>
+    <div className={labelCls}>
+      Zone
+      <Req />
+    </div>
+    <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
       {intensities.map((z) => (
         <button
           key={z}
@@ -555,11 +574,14 @@ function LogEditor({
         </button>
       ))}
     </div>
+    </>
   );
 
   // What the name field shows and Save sends: the built name until typed over.
   const shownTitle = autoName ? autoTitle(category, minutes, metres, zone, sub) : title;
-  const valid = state.mode === "plan" || shownTitle.trim().length > 0;
+  // Where the zone is asked (a workout of your own, or a flex day's), it is needed.
+  const asksZone = (state.mode === "extra" || isFlex) && hasZone(category);
+  const valid = (state.mode === "plan" || shownTitle.trim().length > 0) && (!asksZone || !!zone);
 
   // Winter points: what this session counts as. `wpActs` is empty outside the event.
   const wpToday = isoToday();
@@ -588,6 +610,12 @@ function LogEditor({
     split: fields.split ? split.trim() || null : null,
     effort,
     note: note.trim(),
+    // The zone: the one picked here, or the plan's own for a prescribed session.
+    intensity: asksZone
+      ? zone
+      : state.mode === "plan" && !isFlex && categoryMeta[state.session.category as Category]?.hasIntensity
+        ? (state.session.intensity ?? null)
+        : null,
     // Only while winter points shows here, so nothing else ever sends the columns.
     // Outside the event the sheet's choice is still kept, so the log reopens on it.
     ...(wpPick
@@ -767,16 +795,22 @@ function LogEditor({
                   and the name is what the calendar counts it as. */}
               {state.session.category === "flex" && (
                 <>
-                  <div className={labelCls}>What did you do?</div>
+                  <div className={labelCls}>
+                    What did you do?
+                    <Req />
+                  </div>
                   {typeGrid(flexCategories)}
-                  {category === "erg" && zoneRow}
+                  {hasZone(category) && zoneRow}
                   {subRow(flexCategories)}
                 </>
               )}
             </>
           ) : (
             <>
-              <div className={labelCls.replace("mt-6", "mt-0")}>What did you do?</div>
+              <div className={labelCls.replace("mt-6", "mt-0")}>
+                What did you do?
+                <Req />
+              </div>
               {/* No autoFocus: this editor opens on a phone with wet hands,
                   often straight from the camera, and a keyboard over the form
                   is the wrong first move. Tap the field when you want to type. */}
@@ -788,7 +822,10 @@ function LogEditor({
                 }}
                 className={inputCls}
               />
-              <div className={labelCls}>Type</div>
+              <div className={labelCls}>
+                Type
+                <Req />
+              </div>
               {typeGrid(extraCategories)}
               {subRow(extraCategories)}
               {hasZone(category) && zoneRow}
@@ -1131,6 +1168,9 @@ function OffRow({ session, period, color }: { session: Session; period: string; 
 
 function ExtraRow({ log, onEdit }: { log: LogEntry; onEdit: () => void }) {
   const meta = catMeta[log.category ?? "other"] ?? catMeta.other;
+  // Its zone's colour when it has one (UT2 green), like the plan's sessions.
+  const k = logKindOf(log);
+  const color = k ? kindColor[k] : meta.color;
   return (
     /* The same card as a logged session above it: the category's stripe, the
        small kind label, the title, the result, a green "Logged" (owner,
@@ -1140,11 +1180,11 @@ function ExtraRow({ log, onEdit }: { log: LogEntry; onEdit: () => void }) {
       onClick={onEdit}
       className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-success-line bg-success-tint py-3 pr-3.5 pl-5 text-left"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: markColor(meta.color) }} />
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: markColor(color) }} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[15px] font-semibold leading-snug text-text">{log.title}</span>
-          <KindTag label={meta.label} color={kindMark(meta.color)} />
+          <KindTag label={meta.label} color={kindMark(color)} />
         </div>
         {summaryOf(log) && <div className="mt-0.5 text-[12px] font-medium text-text-2">{summaryOf(log)}</div>}
       </div>

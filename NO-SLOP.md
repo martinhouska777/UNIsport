@@ -180,6 +180,13 @@ own words, the date. Newest at the bottom of each part.
     graph, then Team, then Training mix. (2026-12-05: "move the winter points and then
     leaderboards right under statistics so people see it more clearly", "put training mix under
     team".)
+    A workout logged as Erg, Water, Bike or Run asks its zone (UT2, UT1, Hard). Nothing is picked
+    for you, and it can't be saved until one is, and every field Save needs carries a red star
+    (What did you do?, Type, Zone). The zone is kept on the log and colours it like the plan's
+    sessions, in the calendar, the Log tab and a teammate's Workouts: a Bike UT2 is green, never
+    grey. (2026-12-05: "bike is grey it should be green if its ut 2", "make people so they need to
+    put there zone to save it and mark it by star what is needed to save log", "not picked before
+    make it after but that it is required".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

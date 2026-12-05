@@ -58,7 +58,7 @@ import { useUnits } from "@/components/useUnits";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import WinterPointsDay from "@/components/varsity/winter/WinterPointsDay";
 import { fetchPlan } from "@/lib/varsity/planStore";
-import { kindOf } from "@/lib/varsity/athleteHome";
+import { logKindOf } from "@/lib/varsity/athleteHome";
 import { kindBar, kindBlock, kindColor, kindLegend } from "@/lib/varsity/home";
 import {
   logLabel,
@@ -110,10 +110,12 @@ const DAY_NAMES = ["M", "T", "W", "T", "F", "S", "S"];
   rather than guessing (see blockStyle), but a dot has to be something, and the
   category is the only honest thing it can be.
 */
-const logColor = (l: LogEntry, planned: Session | undefined) =>
-  planned
-    ? kindColor[kindOf(planned)]
-    : (logCategoryColor[l.category ?? "other"] ?? "var(--faint)");
+const logColor = (l: LogEntry, planned: Session | undefined) => {
+  // A session logged with a zone is that zone's colour, like the plan's
+  // (owner, 2026-12-05: "bike is grey it should be green if its ut 2").
+  const k = logKindOf(l, planned);
+  return k ? kindColor[k] : (logCategoryColor[l.category ?? "other"] ?? "var(--faint)");
+};
 
 /*
   THE BLOCK IN A GRID CELL — the same colour as above, as a 28% tint.
@@ -131,17 +133,8 @@ const logColor = (l: LogEntry, planned: Session | undefined) =>
 const NEUTRAL_BLOCK = { background: "var(--faint)", color: "var(--background)" };
 
 function blockStyle(l: LogEntry, planned: Session | undefined) {
-  if (planned) return kindBlock(kindOf(planned));
-  switch (l.category) {
-    case "weights":
-      return kindBlock("weights");
-    case "flex":
-      return kindBlock("flex");
-    case "off":
-      return kindBlock("off");
-    default:
-      return NEUTRAL_BLOCK;
-  }
+  const k = logKindOf(l, planned);
+  return k ? kindBlock(k) : NEUTRAL_BLOCK;
 }
 
 /*

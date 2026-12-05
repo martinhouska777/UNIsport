@@ -27,6 +27,8 @@ import { useWinterConfig } from "@/components/varsity/winter/useWinter";
 import { Tags } from "@/components/varsity/winter/WinterDayCard";
 import KindTag from "@/components/varsity/KindTag";
 import WorkoutDetail from "@/components/varsity/calendar/WorkoutDetail";
+import { logKindOf } from "@/lib/varsity/athleteHome";
+import { kindColor } from "@/lib/varsity/home";
 import { IconX } from "@/components/icons";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import { logToWp } from "@/lib/varsity/winterPointsStore";
@@ -49,8 +51,11 @@ import {
 const WEEKS_BACK = 8;
 
 const colorOfLog = (l: LogEntry) => {
+  // Its zone's colour when it has one (UT2 green), else its kind's.
+  const k = logKindOf(l);
   const meta = logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
-  return markColor(meta.color) ?? meta.color;
+  const c = k ? kindColor[k] : meta.color;
+  return markColor(c) ?? c;
 };
 
 export default function TeammateWorkoutsWindow({
