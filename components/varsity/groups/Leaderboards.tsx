@@ -17,8 +17,9 @@
   own metres) and Time (owner, 2026-12-05: "instead of all workouts do time
   trained and there it will be just time otherwise make it as it was").
 
-  A person opens their calendar, the same window as on the Team roster, so the
-  board leads to the workouts and photos behind it. A group opens its people.
+  A person opens their card, the Team tab's own, with Calendar and Workouts
+  (owner, 2026-12-05: "when you click the person it will show his profile");
+  a group push still opens the calendar of whoever saved. A group opens its people.
   Rows, card and empty line are the winter points standings' own.
 */
 import { useEffect, useMemo, useState } from "react";
@@ -35,6 +36,7 @@ import {
   Empty,
 } from "@/components/varsity/winter/WinterStandings";
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
+import { TeammateProfile } from "@/components/varsity/team/TeamScreen";
 import {
   fetchWinterLogs,
   fetchWinterPeople,
@@ -108,6 +110,7 @@ export default function Leaderboards() {
   const acts = wp?.acts ?? [];
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
   const [calendarOf, setCalendarOf] = useState<string | null>(null);
+  const [profileOf, setProfileOf] = useState<string | null>(null);
 
   // A group push lands here as ?p=<who saved it>: their calendar opens on top.
   useEffect(() => {
@@ -185,7 +188,7 @@ export default function Leaderboards() {
           value={x.v}
           shown={shown(x.v)}
           you={x.p === userId}
-          onClick={() => setCalendarOf(x.p)}
+          onClick={() => setProfileOf(x.p)}
         />
       ))
     ) : (
@@ -325,7 +328,7 @@ export default function Leaderboards() {
                     shown={shown(x.v)}
                     you={x.p === userId}
                     chevron
-                    onClick={() => setCalendarOf(x.p)}
+                    onClick={() => setProfileOf(x.p)}
                   />
                 ))
             ) : (
@@ -333,6 +336,9 @@ export default function Leaderboards() {
             )}
           </ListCard>
         </Sheet>
+      )}
+      {profileOf && (
+        <TeammateProfile key={profileOf} userId={profileOf} name={nameOf(profileOf)} onClose={() => setProfileOf(null)} />
       )}
       {calendarOf && (
         <TeammateCalendarWindow
