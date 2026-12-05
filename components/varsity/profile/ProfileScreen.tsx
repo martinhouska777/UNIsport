@@ -1061,28 +1061,6 @@ export default function ProfileScreen() {
           daysOut={profile.daysOut}
           checkIns={profile.checkIns}
         />
-
-        {/* The way into the detail. A row of its own rather than making the
-            graph card tappable — the card carries its own buttons, and a tap
-            target wrapped around them is a tap target you fight. */}
-        <button
-          type="button"
-          onClick={() => setMixOpen(true)}
-          className="mt-2.5 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3.5 text-left active:bg-surface-2"
-        >
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] border border-primary-line bg-primary-tint text-primary">
-            <IconActivity size={18} />
-          </span>
-          <div className="min-w-0 flex-1">
-            {/* Its name only. The grey line under it ("Rowing 60% · Bike
-                20%…") was cut on 2026-09-13 at the owner's ask; the figures
-                live on the statistics full screen and in the sheet. */}
-            <div className="text-[13px] font-medium text-text">Training mix</div>
-          </div>
-          <span className="text-muted">
-            <IconChevronRight size={17} />
-          </span>
-        </button>
       </div>
 
       {/* WINTER POINTS (owner, 2026-11-08), only while the event runs, then
@@ -1127,6 +1105,29 @@ export default function ProfileScreen() {
           <IconChevronRight size={17} />
         </span>
       </Link>
+
+      {/* TRAINING MIX, under Team (owner, 2026-12-05: "put training mix under
+          team"). The way into the detail. A row of its own rather than making the
+          graph card tappable — the card carries its own buttons, and a tap
+          target wrapped around them is a tap target you fight. */}
+      <button
+        type="button"
+        onClick={() => setMixOpen(true)}
+        className="mx-3.5 mt-2.5 flex w-[calc(100%-1.75rem)] items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3 text-left active:bg-surface-2"
+      >
+        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] border border-primary-line bg-primary-tint text-primary">
+          <IconActivity size={18} />
+        </span>
+        <div className="min-w-0 flex-1">
+          {/* Its name only. The grey line under it ("Rowing 60% · Bike
+              20%…") was cut on 2026-09-13 at the owner's ask; the figures
+              live on the statistics full screen and in the sheet. */}
+          <div className="text-[13px] font-medium text-text">Training mix</div>
+        </div>
+        <span className="text-muted">
+          <IconChevronRight size={17} />
+        </span>
+      </button>
 
       {/* WHO SEES YOUR CALENDAR is a switch in Varsity Mode's Settings
           (owner, 2026-09-30) — it was a row here. */}

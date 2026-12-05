@@ -176,9 +176,10 @@ own words, the date. Newest at the bottom of each part.
     Leaderboards too: a person there (People, or inside a group) opens that card, never straight
     into their calendar. (2026-12-05: "when I click in leaderboards it clicks straight to calendar
     I want when you click the person it will show his profile".)
-    On the Varsity Profile, Winter points and then Leaderboards sit right under Statistics (the
-    graph and Training mix), above Team. (2026-12-05: "move the winter points and then
-    leaderboards right under statistics so people see it more clearly".)
+    On the Varsity Profile, Winter points and then Leaderboards sit right under the Statistics
+    graph, then Team, then Training mix. (2026-12-05: "move the winter points and then
+    leaderboards right under statistics so people see it more clearly", "put training mix under
+    team".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put
