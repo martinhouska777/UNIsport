@@ -154,6 +154,12 @@ own words, the date. Newest at the bottom of each part.
     erg i can put there ut 2 and the name i dont need to fill it will preset from what i
     will write like 50 mins 10k erg ut 2".) The button and its sheet say "Add workout", not
     "Add extra session". (2026-12-05: "instead of add extra session is just add workout".)
+    Logging a workout offers every activity on Marco's Winter points sheet, in its words: Core
+    and Stretching are Types of their own, Water opens Big boat or Small boats, Bike opens
+    BikeErg, Watt bike or Road / other bike, Other opens Miscellaneous cardio or Cross country
+    ski, and Erg's UT2, UT1 and Hard; the pick is what the session counts as, so no separate
+    "Counts as" for those. (2026-12-05: "add to the type stratching and core oberall make sure
+    when you log workout there are all options like on the sheet we had".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

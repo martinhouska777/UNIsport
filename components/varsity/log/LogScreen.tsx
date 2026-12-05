@@ -32,6 +32,9 @@ import {
   logCategoryMeta,
   logFieldsFor,
   flexOptions,
+  extraOptions,
+  subOptions,
+  sheetNames,
   intensities,
   intensityMeta,
   categoryMeta,
@@ -97,9 +100,7 @@ import { activitiesOfType, inEvent, isoToday, isRunning, teamOf } from "@/lib/va
 /* category → label + content color for the dot. Lives in the data layer
    (lib/varsity/coachPlan.ts) so no color literal sits in this component. */
 const catMeta: Record<string, { label: string; color: string }> = logCategoryMeta;
-const extraCategories: FlexOption[] = (["erg", "water", "weights", "run", "bike", "other"] as const).map(
-  (category) => ({ category }),
-);
+const extraCategories = extraOptions;
 
 /*
   AN EXTRA SESSION NAMES ITSELF (owner, 2026-12-05: "when i click erg i can put
@@ -111,7 +112,7 @@ const extraCategories: FlexOption[] = (["erg", "water", "weights", "run", "bike"
   so neither is said twice. Typing in the field takes over the name.
 */
 const hasZone = (category: string) => !!categoryMeta[category as Category]?.hasIntensity;
-function autoTitle(category: string, minutes: string, metres: string, zone: string | null): string {
+function autoTitle(category: string, minutes: string, metres: string, zone: string | null, sub: string | null): string {
   const m = Number(metres) || 0;
   const min = Number(minutes) || 0;
   const amount =
@@ -124,9 +125,31 @@ function autoTitle(category: string, minutes: string, metres: string, zone: stri
         : "";
   const zoneLabel = zone && hasZone(category) ? (intensityMeta[zone as keyof typeof intensityMeta]?.label ?? zone) : "";
   const kind = catMeta[category]?.label ?? "Session";
-  if (amount) return [amount, zoneLabel].filter(Boolean).join(" ");
-  return [kind, zoneLabel].filter(Boolean).join(" ");
+  // The sheet's choice names it when there is no zone ("45' Road bike", "20' Core").
+  const subLabel = sub ? (subLabelOf(category, sub) ?? "") : "";
+  if (amount) return [amount, zoneLabel || subLabel].filter(Boolean).join(" ");
+  if (zoneLabel) return [kind, zoneLabel].join(" ");
+  return subLabel || kind;
 }
+const subLabelOf = (category: string, sub: string) =>
+  subOptions[category as keyof typeof subOptions]?.find((o) => o.key === sub)?.label ??
+  [...extraOptions, ...flexOptions].find((o) => o.sub === sub && o.category === category && !subOptions[o.category])?.label;
+/* What the session counts as in winter points, from Type and the choice under it. */
+function sheetKey(category: string, zone: string | null, sub: string | null): string | null {
+  if (category === "erg") return zone === "UT1" ? "ut1" : zone === "hard" ? "hard" : "erg";
+  if (category === "run") return "run";
+  if (category === "weights") return sub ?? "weights";
+  if (subOptions[category as keyof typeof subOptions]) return sub ?? subOptions[category as keyof typeof subOptions]![0].key;
+  return null;
+}
+/* A saved activity back to the sheet's key: the key itself, or the name of an
+   event activity that was added by hand under a random id. */
+const keyOfActivity = (id: string | null | undefined, acts: { id: string; name: string }[] = []) => {
+  if (!id) return null;
+  if (sheetNames[id]) return id;
+  const name = acts.find((a) => a.id === id)?.name.trim().toLowerCase();
+  return Object.keys(sheetNames).find((k) => sheetNames[k].toLowerCase() === name) ?? null;
+};
 /* A FLEX day is the coach saying "train how you like", so the plan itself cannot
    say what the session was — the athlete does, and that answer is what the
    calendar counts. Which is why a logged flex day never stays category "flex".
@@ -221,7 +244,11 @@ function LogEditor({
   const [category, setCategory] = useState<string>(start.category);
   // A new extra session names itself until the field is typed in (autoTitle).
   const [autoName, setAutoName] = useState(state.mode === "extra" && !existing && !start.title.trim());
-  const [zone, setZone] = useState<string | null>(null);
+  /* Zone and the sheet's choice under Type start from the saved log's activity
+     (keyOfActivity), and from the first choice on a new one; undefined until
+     tapped, so a tap that clears a zone stays cleared. */
+  const [zonePick, setZone] = useState<string | null | undefined>(undefined);
+  const [subPick, setSub] = useState<string | null | undefined>(undefined);
   /* WHAT THIS KIND OF SESSION ASKS, from data (coachPlan → logFields): water is
      Minutes and Metres, weights is Minutes, a bike's split is per 1000 m, a
      run's is a pace per km (owner, 2026-10-11). */
@@ -249,6 +276,26 @@ function LogEditor({
   const { membership } = useMembership();
   const { config: wp } = useWinterConfig(membership ? membership.teamId : undefined);
   const [wpAct, setWpAct] = useState<string | null>(existing?.wpActivity ?? null);
+  const savedKey = keyOfActivity(existing?.wpActivity, wp?.acts);
+  const zone =
+    zonePick !== undefined ? zonePick : savedKey === "ut1" ? "UT1" : savedKey === "hard" ? "hard" : null;
+  const subList = subOptions[category as keyof typeof subOptions];
+  const sub =
+    subPick !== undefined
+      ? subPick
+      : category === "weights"
+        ? savedKey === "core" || savedKey === "stretch"
+          ? savedKey
+          : null
+        : subList
+          ? subList.some((o) => o.key === savedKey)
+            ? savedKey
+            : isFlex && category === "water"
+              ? "small"
+              : subList[0].key
+          : null;
+  // Watt bike and Road bike have no monitor the scan reads: a plain photo instead.
+  const photoMode = category === "bike" && sub !== "berg" ? "add" : fields.photo;
   const [heartRate, setHeartRate] = useState<boolean>(existing?.heartRate ?? true);
   const [busy, setBusy] = useState(false);
   // A save that didn't land. Shown in red above the Save bar with the form
@@ -306,7 +353,7 @@ function LogEditor({
   const [photo, setPhoto] = useState<string | null>(null); // a new one, not yet saved
   const [photoBusy, setPhotoBusy] = useState(false);
   const [dropPhoto, setDropPhoto] = useState(false); // the saved one, taken off
-  const savedPhotoPath = fields.photo === "add" && !dropPhoto ? (existing?.photoPath ?? null) : null;
+  const savedPhotoPath = photoMode === "add" && !dropPhoto ? (existing?.photoPath ?? null) : null;
   const [savedPhoto, setSavedPhoto] = useState<{ path: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!savedPhotoPath) return;
@@ -434,25 +481,73 @@ function LogEditor({
   // what a flex day can be. The dot is the colour the calendar draws it in.
   const typeGrid = (options: readonly FlexOption[]) => (
     <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
-      {options.map(({ category: c, label }) => (
+      {options.map(({ category: c, label, sub: own, color }) => (
         <button
           key={c}
           type="button"
-          onClick={() => setCategory(c)}
-          aria-pressed={category === c}
+          onClick={() => {
+            setCategory(c);
+            setSub(own ?? subOptions[c as keyof typeof subOptions]?.[0]?.key ?? null);
+          }}
+          aria-pressed={typeOn(options, c, own)}
           className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
-            category === c,
+            typeOn(options, c, own),
           )}`}
         >
-          <Dot color={catMeta[c].color} />
+          <Dot color={color ?? catMeta[c].color} />
           {label ?? catMeta[c].label}
+        </button>
+      ))}
+    </div>
+  );
+  // A chip with its own choice (Core, Small boats) is on only with that choice.
+  const typeOn = (options: readonly FlexOption[], c: string, own: string | undefined) =>
+    category === c &&
+    (own ? sub === own : !options.some((o) => o.category === c && o.sub && o.sub === sub));
+  /* The sheet's choices under the picked Type (Big boat or Small boats, the three
+     bikes, Miscellaneous cardio or Cross country ski), unless the chip already is one. */
+  const subRow = (options: readonly FlexOption[]) => {
+    const chip = options.find((o) => typeOn(options, o.category, o.sub));
+    if (!subList || chip?.sub) return null;
+    return (
+      <div className="mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+        {subList.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            onClick={() => setSub(o.key)}
+            aria-pressed={sub === o.key}
+            className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
+              sub === o.key,
+            )}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    );
+  };
+  const zoneRow = (
+    <div className="mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+      {intensities.map((z) => (
+        <button
+          key={z}
+          type="button"
+          onClick={() => setZone(zone === z ? null : z)}
+          aria-pressed={zone === z}
+          className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
+            zone === z,
+          )}`}
+        >
+          <Dot color={teamZoneColor(z) ?? intensityMeta[z].color} />
+          {intensityMeta[z].label}
         </button>
       ))}
     </div>
   );
 
   // What the name field shows and Save sends: the built name until typed over.
-  const shownTitle = autoName ? autoTitle(category, minutes, metres, zone) : title;
+  const shownTitle = autoName ? autoTitle(category, minutes, metres, zone, sub) : title;
   const valid = state.mode === "plan" || shownTitle.trim().length > 0;
 
   // Winter points: what this session counts as. `wpActs` is empty outside the event.
@@ -461,7 +556,11 @@ function LogEditor({
     wp && isRunning(wp, wpToday) && inEvent(wp, logDate, wpToday) && teamOf(wp, athleteId)
       ? activitiesOfType(wp, category)
       : [];
-  const wpPick = wpActs.find((a) => a.id === wpAct) ?? wpActs[0] ?? null;
+  // Where Type is asked, Type and the choice under it say what it counts as.
+  const wpKey = state.mode === "extra" || isFlex ? sheetKey(category, zone, sub) : null;
+  const keyed = wpKey ? wpActs.find((a) => keyOfActivity(a.id, wp?.acts) === wpKey) : undefined;
+  const wpPick = keyed ?? wpActs.find((a) => a.id === wpAct) ?? wpActs[0] ?? null;
+  const askCountsAs = wpActs.length > 1 && !keyed;
 
   // The form as a record, exactly what Save sends and what a failed save parks.
   const currentDraft = (): LogDraft => ({
@@ -479,7 +578,12 @@ function LogEditor({
     effort,
     note: note.trim(),
     // Only while winter points shows here, so nothing else ever sends the columns.
-    ...(wpPick ? { wpActivity: wpPick.id, heartRate: wpPick.hr ? heartRate : null } : {}),
+    // Outside the event the sheet's choice is still kept, so the log reopens on it.
+    ...(wpPick
+      ? { wpActivity: wpPick.id, heartRate: wpPick.hr ? heartRate : null }
+      : wpKey
+        ? { wpActivity: wpKey, heartRate: null }
+        : {}),
   });
 
   // Back. After a failed save the draft is already parked; but anything typed
@@ -517,7 +621,7 @@ function LogEditor({
     // leaves an orphan image behind. Runs alongside the board below.
     // A plain photo (every other kind but weights) goes the same way; one taken
     // off comes off the saved session too.
-    const image = fields.photo === "scan" ? scanned.image : fields.photo === "add" ? photo : null;
+    const image = photoMode === "scan" ? scanned.image : photoMode === "add" ? photo : null;
     const keepPhoto = !res.id
       ? Promise.resolve()
       : image
@@ -654,6 +758,8 @@ function LogEditor({
                 <>
                   <div className={labelCls}>What did you do?</div>
                   {typeGrid(flexCategories)}
+                  {category === "erg" && zoneRow}
+                  {subRow(flexCategories)}
                 </>
               )}
             </>
@@ -673,28 +779,13 @@ function LogEditor({
               />
               <div className={labelCls}>Type</div>
               {typeGrid(extraCategories)}
-              {hasZone(category) && (
-                <div className="mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
-                  {intensities.map((z) => (
-                    <button
-                      key={z}
-                      type="button"
-                      onClick={() => setZone(zone === z ? null : z)}
-                      aria-pressed={zone === z}
-                      className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
-                        zone === z,
-                      )}`}
-                    >
-                      <Dot color={teamZoneColor(z) ?? intensityMeta[z].color} />
-                      {intensityMeta[z].label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {subRow(extraCategories)}
+              {hasZone(category) && zoneRow}
             </>
           )}
 
-          {fields.scan && (
+          {/* The BikeErg monitor is the one bike screen the scan reads. */}
+          {fields.scan && !(category === "bike" && sub !== "berg") && (
             <>
               <input
                 ref={fileRef}
@@ -765,11 +856,11 @@ function LogEditor({
               you are on one of its teams: which activity this session counts
               as, when its kind has more than one (Erg or Hard workout), and
               heart rate when the rules need it. */}
-          {wp && wpPick && (wpActs.length > 1 || wpPick.hr) && (
+          {wp && wpPick && (askCountsAs || wpPick.hr) && (
             <>
               <div className={labelCls}>{wp.name}</div>
               <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-                {wpActs.length > 1 && (
+                {askCountsAs && (
                   <div className="px-3.5 py-3">
                     <div className="mb-2.5 text-[15px] text-text">Counts as</div>
                     <div className="flex flex-wrap gap-2">
@@ -793,7 +884,7 @@ function LogEditor({
                 {wpPick.hr && (
                   <div
                     className={`flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2.5 ${
-                      wpActs.length > 1 ? "border-t border-border" : ""
+                      askCountsAs ? "border-t border-border" : ""
                     }`}
                   >
                     <span className="text-[15px] text-text">Heart rate</span>
@@ -848,7 +939,7 @@ function LogEditor({
 
           {/* One photo, the student Log session's tile: a dashed plus until
               there is one, then the picture with an × to take it off. */}
-          {fields.photo === "add" && (
+          {photoMode === "add" && (
             <>
               <div className={labelCls}>{flexPick?.photo ?? "Photo"}</div>
               <input
@@ -1517,3 +1608,4 @@ export default function LogScreen() {
     </Suspense>
   );
 }
+

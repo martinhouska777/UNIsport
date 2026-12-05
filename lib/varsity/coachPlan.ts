@@ -128,14 +128,74 @@ export const logFieldsFor = (category: string | null | undefined): LogFields =>
     label  the chip's word, when it isn't the category's own
     photo  the photo row's heading, when it isn't "Photo"
 */
-export type FlexOption = { category: LogCategory; label?: string; photo?: string };
+export type FlexOption = { category: LogCategory; label?: string; photo?: string; sub?: string; color?: string };
+
+/*
+  EVERY OPTION ON THE WINTER POINTS SHEET IS A CHOICE WHEN YOU LOG (owner,
+  2026-12-05: "add to the type stratching and core oberall make sure when you
+  log workout there are all options like on the sheet we had", Marco's 2026-27
+  list). Core and Stretching are Types of their own (saved as Weights, which is
+  what the sheet logs them as); Water, Bike and Other each open the sheet's
+  choices under them; Erg's UT2, UT1 and Hard are its zone row. The pick is
+  saved as the log's winter points activity, so it also decides what the
+  session counts as. `sub` is the activity's key in the sheet
+  (winterPoints.defaultActivities); `sheetNames` finds it in an event whose
+  activities were added by hand and carry a random id.
+*/
+export const coreOption: FlexOption = { category: "weights", label: "Core", sub: "core", color: "#16a34a" };
+export const stretchOption: FlexOption = { category: "weights", label: "Stretching", sub: "stretch", color: "#0d9488" };
+export const extraOptions: FlexOption[] = [
+  { category: "erg" },
+  { category: "water" },
+  { category: "weights" },
+  coreOption,
+  stretchOption,
+  { category: "run" },
+  { category: "bike" },
+  { category: "other" },
+];
 export const flexOptions: FlexOption[] = [
   { category: "run" },
   { category: "bike" },
   { category: "erg" },
-  { category: "water", label: "Small boats", photo: "SpeedCoach" },
+  { category: "water", label: "Small boats", photo: "SpeedCoach", sub: "small" },
+  { category: "weights" },
+  coreOption,
+  stretchOption,
   { category: "other" },
 ];
+/* The choices under a Type, the first one picked until another is tapped. */
+export const subOptions: Partial<Record<LogCategory, { key: string; label: string }[]>> = {
+  water: [
+    { key: "big", label: "Big boat" },
+    { key: "small", label: "Small boats" },
+  ],
+  bike: [
+    { key: "berg", label: "BikeErg" },
+    { key: "watt", label: "Watt bike" },
+    { key: "road", label: "Road / other bike" },
+  ],
+  other: [
+    { key: "other", label: "Miscellaneous cardio" },
+    { key: "ski", label: "Cross country ski" },
+  ],
+};
+export const sheetNames: Record<string, string> = {
+  erg: "Erg UT2",
+  ut1: "Erg UT1",
+  hard: "Hard workout",
+  big: "Big boat",
+  small: "Small boats",
+  berg: "BikeErg",
+  watt: "Watt bike",
+  road: "Road / other bike",
+  run: "Run",
+  ski: "Cross country ski",
+  other: "Miscellaneous cardio",
+  weights: "Weights",
+  core: "Core",
+  stretch: "Stretching",
+};
 
 /* ── Intensities (Water + Erg only) ── */
 export type Intensity = "UT2" | "UT1" | "hard";
@@ -354,7 +414,8 @@ export function logLabelParts(
 
       "Flex" is the coach saying "train how you like" — it is a permission, not
       a kind of training, and the athlete answers it in the log ("What did you
-      do?" → Run / Bike / Erg / Small boats / Other; Small boats is Water).
+      do?" → Run / Bike / Erg / Small boats / Weights / Core / Stretching /
+      Other; Small boats is Water, Core and Stretching are Weights).
       Reading the PLAN first meant the answer was thrown away: a 40-minute bike on a flex day showed up in the calendar
       as "Flex", the one word that says nothing. So on a flex day the log's own
       category wins, and only a log with nothing said falls back to "Flex".
