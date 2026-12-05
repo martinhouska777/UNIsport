@@ -4,8 +4,10 @@
   THE INVITE LANDING PAGE — where a WhatsApp / email link drops you.
 
   This page never grants anything by itself. It shows what the code is for,
-  then asks the server to redeem it; the usual answer is "you're in the queue,
-  your captain has to let you in". Everything that could reject the code
+  then asks the server to redeem it. Since 2026-12-04 a team link lets you
+  straight in as an athlete, no captain approving you (owner: "whoever i send
+  the link can be a athlete in team and i dont need to verify him",
+  db/varsity_link_lets_you_in_2026-12-04.sql). Everything that could reject the code
   (revoked, expired, used up, wrong email, wrong university domain) is decided
   in the database — see db/varsity_teams.sql — so a forwarded link is harmless.
 
@@ -182,7 +184,7 @@ export default function JoinWithCodePage() {
             disabled={busy}
             className="mt-6 w-full rounded-full bg-l-varsity-glow px-5 py-3 text-sm font-semibold text-l-varsity-ink disabled:opacity-60"
           >
-            {busy ? "Sending…" : preview.autoApprove ? "Join the team" : "Ask to join"}
+            {busy ? "Joining…" : "Join the team"}
           </button>
         </>
       )}
@@ -200,7 +202,7 @@ export default function JoinWithCodePage() {
         </>
       )}
 
-      {/* 6b. Straight in (a link the captain marked auto-approve) */}
+      {/* 6b. Straight in (every team link since 2026-12-04) */}
       {shown?.status === "approved" && (
         <>
           <h1 className="font-display text-3xl text-l-text">You&apos;re in</h1>

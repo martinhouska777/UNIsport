@@ -179,6 +179,10 @@ own words, the date. Newest at the bottom of each part.
     student onboarding, not by the installed app opening on Match and not by a "set up the
     student side" offer on the waiting screen. The student side comes later. (2026-12-04: "make
     it so people from the link sign up straight for varsity and not the student".)
+    A team link lets you straight in as an athlete: no request, no waiting room, nobody
+    approves you (`db/varsity_link_lets_you_in_2026-12-04.sql`). (2026-12-04: "make it so
+    whonever i send the link can be a athlete in team and i dont need to verifu him", "who
+    is waiting approve them".)
     What Varsity does offer is the student side's waitlist: one row in Varsity Settings, "Student
     mode" with a "Next semester" tag and Join waitlist, then "✓ On the waitlist"
     (`components/settings/StudentWaitlistRow.tsx`). It writes onto the same waitlist as the public
