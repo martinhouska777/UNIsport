@@ -191,6 +191,10 @@ own words, the date. Newest at the bottom of each part.
     People and Classes), with no places or numbers: never "No points yet." where the teams were,
     which read as the teams deleted. (2026-12-05: "i said dont delete the teams and you deleted
     them bring them back how it was and how the people were in them".)
+    Log workout has the date at the top right, set to the day open on the tab and switchable to
+    an earlier day in the strip; the workout is saved on that day and the tab follows it there.
+    (2026-12-05: "in log workout on top right make date and preset in on that day but you can
+    switch it to days before as well and then make it so once you logged it it will remember it".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

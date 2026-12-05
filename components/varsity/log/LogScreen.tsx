@@ -191,18 +191,25 @@ type EditorState =
 function LogEditor({
   state,
   athleteId,
-  logDate,
+  logDate: openedOn,
+  minDate,
+  maxDate,
   onClose,
   onSaved,
 }: {
   state: EditorState;
   athleteId: string;
   logDate: string;
+  minDate: string;
+  maxDate: string;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedOn: string) => void;
 }) {
   const vTheme = useVarsityTheme();
   const existing = state.existing;
+  // The day this workout is logged on: the day open on the tab, switchable to
+  // an earlier one at the top right (owner, 2026-12-05).
+  const [logDate, setLogDate] = useState(openedOn);
   // For a planned session with no log yet, pre-fill minutes/metres from the plan.
   // Not on a flex day: its words list choices ("60' erg, 75' bike, 50' run"),
   // and adding them up opened the captain's pair row at 185 min and 48,250 m.
@@ -242,7 +249,7 @@ function LogEditor({
     form starts from it instead of the plan.
   */
   const slot =
-    state.mode === "plan" ? state.dayKey : existing ? `extra:${existing.id}` : `extra:new:${logDate}`;
+    state.mode === "plan" ? state.dayKey : existing ? `extra:${existing.id}` : `extra:new:${openedOn}`;
   const [restored, setRestored] = useState<LogDraft | null>(() => loadPendingDraft(athleteId, slot));
   const start = restored ? fieldsOf(restored) : defaults;
   const [title, setTitle] = useState(start.title);
@@ -710,7 +717,7 @@ function LogEditor({
     }
 
     setBusy(false);
-    onSaved();
+    onSaved(draft.logDate);
   };
 
   const remove = async () => {
@@ -725,7 +732,7 @@ function LogEditor({
       await unshareResult(athleteId, state.dayKey);
     }
     setBusy(false);
-    onSaved();
+    onSaved(logDate);
   };
 
   const overlay = (
@@ -744,6 +751,17 @@ function LogEditor({
         <h1 className="text-base font-semibold text-text">
           {state.mode === "plan" ? "Log session" : existing ? "Edit session" : "Log workout"}
         </h1>
+        {state.mode === "extra" && (
+          <input
+            type="date"
+            value={logDate}
+            min={minDate}
+            max={maxDate}
+            onChange={(e) => e.target.value && setLogDate(e.target.value)}
+            aria-label="Date"
+            className="ml-auto rounded-full border border-border bg-surface px-3 py-1.5 text-base font-medium text-text"
+          />
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-8 pt-4">
@@ -1631,9 +1649,14 @@ function LogScreenInner() {
           state={activeEditor}
           athleteId={userId}
           logDate={selectedIso}
+          minDate={rangeFrom}
+          maxDate={rangeTo}
           onClose={closeEditor}
-          onSaved={async () => {
+          onSaved={async (savedOn) => {
             await reloadLogs();
+            // The tab follows the log to the day it was saved on.
+            const d = days.find((x) => toISO(x) === savedOn);
+            if (d) setSelected(d);
             closeEditor();
           }}
         />
