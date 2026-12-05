@@ -188,9 +188,13 @@ export default function WinterStandings() {
     .filter((x) => x.members.length > 0);
   const push = (o: Open, inSheet: boolean) => setOpen(inSheet ? [...open, o] : [o]);
 
+  const pre = !cur;
   let list: React.ReactNode;
   if (!st.ready) list = <Empty text="Loading…" />;
-  else if (!cur) list = <Empty text="No points yet." />;
+  // Before the first day there are no points, but the teams and who is on
+  // them still show, with no places or numbers (owner, 2026-12-05: "i said
+  // dont delete the teams ... bring them back how it was and how the people
+  // were in them").
   else if (shownTab === "teams") {
     list = P.teams.length ? (
       P.teams
@@ -199,10 +203,11 @@ export default function WinterStandings() {
         .map((x, i) => (
           <StandRow
             key={x.t.id}
-            rank={i + 1}
+            rank={pre ? undefined : i + 1}
             dot={x.t.color}
             label={x.t.name}
             value={x.v}
+            shown={pre ? "" : undefined}
             you={x.t === myTeam}
             onClick={() => push({ k: "team", id: x.t.id }, false)}
           />
@@ -218,10 +223,11 @@ export default function WinterStandings() {
       .map((x, i) => (
         <StandRow
           key={x.p}
-          rank={i + 1}
+          rank={pre ? undefined : i + 1}
           dot={teamOf(P, x.p)?.color}
           label={nameOf(x.p)}
           value={x.v}
+          shown={pre ? "" : undefined}
           you={x.p === userId}
           extra={
             over && x.v < P.lim.min.v ? (
@@ -243,9 +249,10 @@ export default function WinterStandings() {
         .map((x, i) => (
           <StandRow
             key={x.c}
-            rank={i + 1}
+            rank={pre ? undefined : i + 1}
             label={x.c}
             value={x.v}
+            shown={pre ? "" : undefined}
             you={!!userId && people[userId]?.cls === x.c}
             onClick={() => push({ k: "class", id: x.c }, false)}
           />
@@ -275,7 +282,15 @@ export default function WinterStandings() {
   };
   const errorLine = joinError && <p className="mt-3 text-center text-[13px] font-medium text-danger">{joinError}</p>;
   const personRow = (pid: string, v: number) => (
-    <StandRow key={pid} label={nameOf(pid)} value={v} you={pid === userId} chevron onClick={() => push({ k: "person", id: pid }, true)} />
+    <StandRow
+      key={pid}
+      label={nameOf(pid)}
+      value={v}
+      shown={pre ? "" : undefined}
+      you={pid === userId}
+      chevron
+      onClick={() => push({ k: "person", id: pid }, true)}
+    />
   );
 
   let sheet: React.ReactNode = null;
@@ -309,7 +324,7 @@ export default function WinterStandings() {
           </button>
         ) : null;
       sheet = (
-        <Sheet title={t.name} aside={<Total v={teamValue(P, sc, t, wk, cur)} />} onClose={close}>
+        <Sheet title={t.name} aside={pre ? null : <Total v={teamValue(P, sc, t, wk, cur)} />} onClose={close}>
           {!vals.length ? (
             <ListCard>
               <Empty text="No people yet." />
@@ -355,7 +370,7 @@ export default function WinterStandings() {
     const counted = wk === "T" ? null : new Set(classCounted(P, sc, members, wk, people));
     const out = counted ? cv.filter((x) => !counted.has(x.p)) : [];
     sheet = (
-      <Sheet title={top.id} aside={<Total v={classValue(P, sc, members, wk, cur, people)} />} onClose={close}>
+      <Sheet title={top.id} aside={pre ? null : <Total v={classValue(P, sc, members, wk, cur, people)} />} onClose={close}>
         {!counted || !out.length ? (
           <ListCard>{cv.map((x) => personRow(x.p, x.v))}</ListCard>
         ) : (
