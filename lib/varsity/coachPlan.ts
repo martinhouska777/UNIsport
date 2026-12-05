@@ -196,6 +196,25 @@ export const sheetNames: Record<string, string> = {
   core: "Core",
   stretch: "Stretching",
 };
+/* A saved activity back to the sheet's key: the key itself, or the name of an
+   event activity that was added by hand under a random id. */
+export const sheetKeyOf = (id: string | null | undefined, acts: { id: string; name: string }[] = []) => {
+  if (!id) return null;
+  if (sheetNames[id]) return id;
+  const name = acts.find((a) => a.id === id)?.name.trim().toLowerCase();
+  return Object.keys(sheetNames).find((k) => sheetNames[k].toLowerCase() === name) ?? null;
+};
+/* Whether a log is of a Type on the list (Core and Stretching apart from Weights). */
+export const isOfType = (
+  o: FlexOption,
+  log: { category: string | null; activity?: string | null },
+  acts: { id: string; name: string }[] = [],
+) => {
+  if (log.category !== o.category) return false;
+  const key = sheetKeyOf(log.activity, acts);
+  if (o.sub) return key === o.sub;
+  return o.category !== "weights" || (key !== "core" && key !== "stretch");
+};
 
 /* ── Intensities (Water + Erg only) ── */
 export type Intensity = "UT2" | "UT1" | "hard";

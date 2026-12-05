@@ -34,7 +34,7 @@ import {
   flexOptions,
   extraOptions,
   subOptions,
-  sheetNames,
+  sheetKeyOf,
   intensities,
   intensityMeta,
   categoryMeta,
@@ -142,14 +142,7 @@ function sheetKey(category: string, zone: string | null, sub: string | null): st
   if (subOptions[category as keyof typeof subOptions]) return sub ?? subOptions[category as keyof typeof subOptions]![0].key;
   return null;
 }
-/* A saved activity back to the sheet's key: the key itself, or the name of an
-   event activity that was added by hand under a random id. */
-const keyOfActivity = (id: string | null | undefined, acts: { id: string; name: string }[] = []) => {
-  if (!id) return null;
-  if (sheetNames[id]) return id;
-  const name = acts.find((a) => a.id === id)?.name.trim().toLowerCase();
-  return Object.keys(sheetNames).find((k) => sheetNames[k].toLowerCase() === name) ?? null;
-};
+const keyOfActivity = sheetKeyOf;
 /* A FLEX day is the coach saying "train how you like", so the plan itself cannot
    say what the session was — the athlete does, and that answer is what the
    calendar counts. Which is why a logged flex day never stays category "flex".

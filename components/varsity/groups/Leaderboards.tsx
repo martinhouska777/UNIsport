@@ -8,6 +8,13 @@
   a group's figure is its people's added up. Like Strava's weekly board, People
   lists whoever has trained in that window.
 
+  THE DROPDOWN, top left (owner, 2026-12-05: "in leaderboards make it also like
+  on top left filter and you can put there like all of the types of workouts",
+  "dropdown filter"): All workouts, or one of the Types a workout is logged as
+  (Erg, Water, Weights, Core, Stretching, Run, Bike, Other). Picked, it is
+  solid school colour, like every applied filter. With a Type picked, Distance
+  is that Type's metres; with All it stays erg and water.
+
   A person opens their calendar, the same window as on the Team roster, so the
   board leads to the workouts and photos behind it. A group opens its people.
   Rows, card and empty line are the winter points standings' own.
@@ -25,6 +32,8 @@ import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWi
 import { fetchWinterLogs, fetchWinterPeople } from "@/lib/varsity/winterPointsStore";
 import { fetchGroups, groupOf, type VGroup } from "@/lib/varsity/groupsStore";
 import { rowingCategories } from "@/lib/varsity/athleteProfile";
+import { extraOptions, isOfType, logCategoryMeta, type FlexOption } from "@/lib/varsity/coachPlan";
+import { useWinterConfig } from "@/components/varsity/winter/useWinter";
 import { formatDistance } from "@/lib/varsity/units";
 import type { WpLog, WpPerson } from "@/lib/varsity/winterPoints";
 
@@ -49,17 +58,23 @@ function fmtTime(min: number): string {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 }
 
-const valueOf = (logs: WpLog[] | undefined, measure: Measure) =>
-  (logs ?? []).reduce(
-    (sum, l) =>
-      sum +
-      (measure === "time"
-        ? (l.minutes ?? 0)
-        : l.category && rowingCategories.has(l.category)
-          ? (l.metres ?? 0)
-          : 0),
-    0,
-  );
+/* The dropdown's Types, keyed so a <select> can hold them. */
+const typeKey = (o: FlexOption) => o.sub ?? o.category;
+const typeLabel = (o: FlexOption) => o.label ?? logCategoryMeta[o.category].label;
+
+const valueOf = (logs: WpLog[] | undefined, measure: Measure, type: FlexOption | null, acts: { id: string; name: string }[]) =>
+  (logs ?? [])
+    .filter((l) => !type || isOfType(type, l, acts))
+    .reduce(
+      (sum, l) =>
+        sum +
+        (measure === "time"
+          ? (l.minutes ?? 0)
+          : type || (l.category && rowingCategories.has(l.category))
+            ? (l.metres ?? 0)
+            : 0),
+      0,
+    );
 
 export default function Leaderboards() {
   const { userId } = useAppState();
@@ -69,6 +84,10 @@ export default function Leaderboards() {
   const [tab, setTab] = useState<Tab>("people");
   const [period, setPeriod] = useState<Period>("week");
   const [measure, setMeasure] = useState<Measure>("distance");
+  const [typePick, setTypePick] = useState<string>("all");
+  const type = extraOptions.find((o) => typeKey(o) === typePick) ?? null;
+  const { config: wp } = useWinterConfig(teamId);
+  const acts = wp?.acts ?? [];
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
   const [calendarOf, setCalendarOf] = useState<string | null>(null);
 
@@ -117,7 +136,7 @@ export default function Leaderboards() {
   const byPerson = logs?.byPerson ?? {};
   const nameOf = (pid: string) => people[pid]?.name ?? "Teammate";
   const shown = (v: number) => (measure === "time" ? fmtTime(v) : formatDistance(v, units.distance));
-  const personValue = (pid: string) => valueOf(byPerson[pid], measure);
+  const personValue = (pid: string) => valueOf(byPerson[pid], measure, type, acts);
   const groupValue = (g: VGroup) => g.members.reduce((s, p) => s + personValue(p), 0);
   const myGroup = groupOf(groups, userId);
 
@@ -182,17 +201,47 @@ export default function Leaderboards() {
         <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">Leaderboards</h1>
       </div>
       <div className="flex flex-col gap-3">
-        <Segmented
-          options={[
-            { key: "people", label: "People" },
-            { key: "groups", label: "Groups" },
-          ]}
-          value={tab}
-          onChange={setTab}
-          size="md"
-          full
-          ariaLabel="Leaderboard"
-        />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-shrink-0">
+            <select
+              value={typePick}
+              onChange={(e) => setTypePick(e.target.value)}
+              aria-label="Workout"
+              className={`appearance-none rounded-full border py-2 pl-3.5 pr-8 text-base font-semibold leading-tight focus:outline-none ${
+                type ? "border-primary bg-primary text-primary-contrast" : "border-border bg-surface text-text"
+              }`}
+            >
+              <option value="all">All workouts</option>
+              {extraOptions.map((o) => (
+                <option key={typeKey(o)} value={typeKey(o)}>
+                  {typeLabel(o)}
+                </option>
+              ))}
+            </select>
+            <span
+              className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
+                type ? "text-primary-contrast" : "text-text"
+              }`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <Segmented
+              options={[
+                { key: "people", label: "People" },
+                { key: "groups", label: "Groups" },
+              ]}
+              value={tab}
+              onChange={setTab}
+              size="md"
+              full
+              ariaLabel="Leaderboard"
+            />
+          </div>
+        </div>
         <div className="flex items-center justify-between gap-2">
           <Segmented
             options={[

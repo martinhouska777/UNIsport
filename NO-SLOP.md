@@ -168,6 +168,11 @@ own words, the date. Newest at the bottom of each part.
     beside the date, each workout's points on its right and why one scored nothing under it.
     (2026-12-05: "like a tab or workout liek it had now a ccliclable rectangle and that would
     show what he did by days", "where you will see the winter points clearly".)
+    Leaderboards has a dropdown at the top left, beside People and Groups: All workouts, or one
+    of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
+    Other), solid school colour once one is picked. With a Type picked, Distance is that Type's
+    metres. (2026-12-05: "in leaderboards make it also like on top left filter and you can put
+    there like all of the types of workouts", "dropdown filter".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
