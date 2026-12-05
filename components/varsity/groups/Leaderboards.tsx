@@ -3,8 +3,7 @@
 /*
   LEADERBOARDS: opened from the athlete's Profile (owner, 2026-12-04: "we will
   make teams so leaderboards for individuals and for groups"). People and
-  Groups, this week or this month, by time, or by distance once a Type with
-  metres is picked. The groups are the ones a coach or captain set up in Settings, and
+  Groups, this week or this month, by time. The groups are the ones a coach or captain set up in Settings, and
   a group's figure is its people's added up. Like Strava's weekly board, People
   lists whoever has trained in that window.
 
@@ -12,10 +11,10 @@
   on top left filter and you can put there like all of the types of workouts",
   "dropdown filter"): All workouts, or one of the Types a workout is logged as
   (Erg, Water, Weights, Core, Stretching, Run, Bike, Other). Picked, it is
-  solid school colour, like every applied filter. All workouts is time only,
-  and so is a Type with no metres (Weights, Core, Stretching); a Type with
-  metres also has Distance, its own metres (owner, 2026-12-05: "all workouts
-  just do time now it shows kilometres rowed and it's confusing").
+  solid school colour, like every applied filter. Every board is time, with
+  no Distance switch: the dropdown is the only filter beside the period
+  (owner, 2026-12-05: "all workouts just do time now it shows kilometres rowed
+  and it's confusing", then "No all just the drop down").
 
   A person opens their calendar, the same window as on the Team roster, so the
   board leads to the workouts and photos behind it. A group opens its people.
@@ -28,7 +27,6 @@ import Sheet from "@/components/varsity/Sheet";
 import { IconArrowLeft } from "@/components/icons";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
-import { useUnits } from "@/components/useUnits";
 import {
   StandRow,
   ListCard,
@@ -44,16 +42,13 @@ import {
   extraOptions,
   isOfType,
   logCategoryMeta,
-  logFieldsFor,
   type FlexOption,
 } from "@/lib/varsity/coachPlan";
 import { useWinterConfig } from "@/components/varsity/winter/useWinter";
-import { formatDistance } from "@/lib/varsity/units";
 import type { WpLog, WpPerson } from "@/lib/varsity/winterPoints";
 
 type Tab = "people" | "groups";
 type Period = "week" | "month";
-type Measure = "distance" | "time";
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -80,7 +75,6 @@ const typeLabel = (o: FlexOption) =>
 
 const valueOf = (
   logs: WpLog[] | undefined,
-  measure: Measure,
   type: FlexOption | null,
   acts: { id: string; name: string }[],
 ) =>
@@ -88,8 +82,7 @@ const valueOf = (
     .filter((l) => !type || isOfType(type, l, acts))
     .reduce(
       (sum, l) =>
-        sum +
-        (measure === "time" || !type ? (l.minutes ?? 0) : (l.metres ?? 0)),
+        sum + (l.minutes ?? 0),
       0,
     );
 
@@ -97,14 +90,10 @@ export default function Leaderboards() {
   const { userId } = useAppState();
   const { membership } = useMembership();
   const teamId = membership ? membership.teamId : undefined;
-  const { units } = useUnits();
   const [tab, setTab] = useState<Tab>("people");
   const [period, setPeriod] = useState<Period>("week");
-  const [measurePick, setMeasure] = useState<Measure>("distance");
   const [typePick, setTypePick] = useState<string>("all");
   const type = extraOptions.find((o) => typeKey(o) === typePick) ?? null;
-  const hasDistance = !!type && logFieldsFor(type.category).metres;
-  const measure: Measure = hasDistance ? measurePick : "time";
   const { config: wp } = useWinterConfig(teamId);
   const acts = wp?.acts ?? [];
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
@@ -161,10 +150,9 @@ export default function Leaderboards() {
   const groups = base?.groups ?? [];
   const byPerson = logs?.byPerson ?? {};
   const nameOf = (pid: string) => people[pid]?.name ?? "Teammate";
-  const shown = (v: number) =>
-    measure === "time" ? fmtTime(v) : formatDistance(v, units.distance);
+  const shown = fmtTime;
   const personValue = (pid: string) =>
-    valueOf(byPerson[pid], measure, type, acts);
+    valueOf(byPerson[pid], type, acts);
   const groupValue = (g: VGroup) =>
     g.members.reduce((s, p) => s + personValue(p), 0);
   const myGroup = groupOf(groups, userId);
@@ -286,28 +274,15 @@ export default function Leaderboards() {
             />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <Segmented
-            options={[
-              { key: "week", label: "This week" },
-              { key: "month", label: "This month" },
-            ]}
-            value={period}
-            onChange={setPeriod}
-            ariaLabel="Period"
-          />
-          {hasDistance && (
-            <Segmented
-              options={[
-                { key: "distance", label: "Distance" },
-                { key: "time", label: "Time" },
-              ]}
-              value={measure}
-              onChange={setMeasure}
-              ariaLabel="Measure"
-            />
-          )}
-        </div>
+        <Segmented
+          options={[
+            { key: "week", label: "This week" },
+            { key: "month", label: "This month" },
+          ]}
+          value={period}
+          onChange={setPeriod}
+          ariaLabel="Period"
+        />
         <ListCard>{list}</ListCard>
       </div>
 
