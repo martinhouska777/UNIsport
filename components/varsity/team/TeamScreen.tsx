@@ -23,6 +23,7 @@ import Sheet from "@/components/varsity/Sheet";
 import TeamWorkouts from "@/components/varsity/team/TeamWorkouts";
 import TeamWeekStats, { useTeamWeek } from "@/components/varsity/team/TeamWeekStats";
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
+import TeammateWorkoutsWindow from "@/components/varsity/team/TeammateWorkoutsWindow";
 import { useUnits } from "@/components/useUnits";
 import { formatWeight } from "@/lib/varsity/units";
 import { roster, rosterById, sideMeta, COX_COLOR, COX_INK, type Athlete } from "@/lib/varsity/coachLineup";
@@ -128,6 +129,7 @@ function AthleteSheet({
   const a = rosterById[athleteId];
   const { units } = useUnits();
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [workoutsOpen, setWorkoutsOpen] = useState(false);
   const card = view.kind === "card" ? view : null;
   const p = card?.profile ?? null;
   const classLine = card ? [card.classYear, p!.teamYear].filter(Boolean).join(", ") : "";
@@ -201,6 +203,23 @@ function AthleteSheet({
           </div>
         ))}
 
+      {/* WORKOUTS (owner, 2026-12-05): the same rectangle as Calendar, opening
+          what they did day by day with each workout's winter points. Shown
+          when the calendar is, since it is the same training. */}
+      {card && (card.own || p!.showCalendar) && (
+        <button
+          type="button"
+          onClick={() => setWorkoutsOpen(true)}
+          className="mt-2 flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left active:bg-surface-2"
+        >
+          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary-tint text-primary">
+            <IconActivity size={16} />
+          </span>
+          <span className="flex-1 text-[13px] font-semibold text-text">Workouts</span>
+          <IconChevronRight size={15} className="flex-shrink-0 text-muted" />
+        </button>
+      )}
+
       {/* Erg PRs — the ones they have actually set, and not for a coxswain:
           nobody compares a cox's 2k. */}
       {card && !a?.cox && bests.length > 0 && (
@@ -222,6 +241,13 @@ function AthleteSheet({
         </>
       )}
 
+      {workoutsOpen && card && (
+        <TeammateWorkoutsWindow
+          athleteId={card.userId}
+          name={a?.name ?? "Athlete"}
+          onClose={() => setWorkoutsOpen(false)}
+        />
+      )}
       {calendarOpen && card && (
         <TeammateCalendarWindow
           athleteId={card.userId}

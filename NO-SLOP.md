@@ -163,6 +163,11 @@ own words, the date. Newest at the bottom of each part.
     A scanned C2, RP3 or BikeErg monitor photo shows under the scan button as soon as it is in,
     the photo row's tile with an × to take it off, and again when the log reopens. (2026-12-05:
     "when youre scanning c2 or rp 3 when you upload it show the photo there".)
+    A teammate's card (Profile, Team, a person) has a Workouts rectangle under Calendar, the
+    same row, opening what they did day by day: each day's winter points in the school colour
+    beside the date, each workout's points on its right and why one scored nothing under it.
+    (2026-12-05: "like a tab or workout liek it had now a ccliclable rectangle and that would
+    show what he did by days", "where you will see the winter points clearly".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
