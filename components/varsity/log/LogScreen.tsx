@@ -32,6 +32,10 @@ import {
   logCategoryMeta,
   logFieldsFor,
   flexOptions,
+  intensities,
+  intensityMeta,
+  categoryMeta,
+  type Category,
   toISO,
   type FlexOption,
   type Session,
@@ -82,6 +86,7 @@ import {
   IconX,
 } from "@/components/icons";
 import { markColor } from "@/lib/colorMarks";
+import { teamZoneColor } from "@/lib/varsity/teamColors";
 import KindTag from "@/components/varsity/KindTag";
 import DetailRow, { detailRowInput } from "@/components/ui/DetailRow";
 import { Toggle } from "@/components/onboarding/controls";
@@ -95,6 +100,33 @@ const catMeta: Record<string, { label: string; color: string }> = logCategoryMet
 const extraCategories: FlexOption[] = (["erg", "water", "weights", "run", "bike", "other"] as const).map(
   (category) => ({ category }),
 );
+
+/*
+  AN EXTRA SESSION NAMES ITSELF (owner, 2026-12-05: "when i click erg i can put
+  there ut 2 and the name i dont need to fill it will preset from what i will
+  write like 50 mins 10k erg ut 2"). Erg and water pick a zone (UT2, UT1, Hard,
+  the plan's own), and the name is built the way the coach writes a session:
+  the distance, or the minutes when there is none, then the zone ("10k UT2",
+  "50' UT1"). The kind is the tag beside it and the minutes the line under it,
+  so neither is said twice. Typing in the field takes over the name.
+*/
+const hasZone = (category: string) => !!categoryMeta[category as Category]?.hasIntensity;
+function autoTitle(category: string, minutes: string, metres: string, zone: string | null): string {
+  const m = Number(metres) || 0;
+  const min = Number(minutes) || 0;
+  const amount =
+    logFieldsFor(category).metres && m > 0
+      ? m >= 1000
+        ? `${Math.round(m / 100) / 10}k`
+        : `${m}m`
+      : min > 0
+        ? `${min}'`
+        : "";
+  const zoneLabel = zone && hasZone(category) ? (intensityMeta[zone as keyof typeof intensityMeta]?.label ?? zone) : "";
+  const kind = catMeta[category]?.label ?? "Session";
+  if (amount) return [amount, zoneLabel].filter(Boolean).join(" ");
+  return [kind, zoneLabel].filter(Boolean).join(" ");
+}
 /* A FLEX day is the coach saying "train how you like", so the plan itself cannot
    say what the session was — the athlete does, and that answer is what the
    calendar counts. Which is why a logged flex day never stays category "flex".
@@ -187,6 +219,9 @@ function LogEditor({
   const start = restored ? fieldsOf(restored) : defaults;
   const [title, setTitle] = useState(start.title);
   const [category, setCategory] = useState<string>(start.category);
+  // A new extra session names itself until the field is typed in (autoTitle).
+  const [autoName, setAutoName] = useState(state.mode === "extra" && !existing && !start.title.trim());
+  const [zone, setZone] = useState<string | null>(null);
   /* WHAT THIS KIND OF SESSION ASKS, from data (coachPlan → logFields): water is
      Minutes and Metres, weights is Minutes, a bike's split is per 1000 m, a
      run's is a pace per km (owner, 2026-10-11). */
@@ -228,6 +263,8 @@ function LogEditor({
     clearPendingDraft(athleteId, slot);
     setRestored(null);
     setTitle(defaults.title);
+    setAutoName(state.mode === "extra" && !existing && !defaults.title.trim());
+    setZone(null);
     setCategory(defaults.category);
     setMinutes(defaults.minutes);
     setMetres(defaults.metres);
@@ -414,7 +451,9 @@ function LogEditor({
     </div>
   );
 
-  const valid = state.mode === "plan" || title.trim().length > 0;
+  // What the name field shows and Save sends: the built name until typed over.
+  const shownTitle = autoName ? autoTitle(category, minutes, metres, zone) : title;
+  const valid = state.mode === "plan" || shownTitle.trim().length > 0;
 
   // Winter points: what this session counts as. `wpActs` is empty outside the event.
   const wpToday = isoToday();
@@ -430,7 +469,7 @@ function LogEditor({
     period: state.mode === "plan" ? state.period : null,
     dayKey: state.mode === "plan" ? state.dayKey : null,
     source: state.mode,
-    title: title.trim() || (state.mode === "plan" ? sessionLabel(state.session) : "Extra session"),
+    title: shownTitle.trim() || (state.mode === "plan" ? sessionLabel(state.session) : "Extra session"),
     category,
     minutes: minutes.trim() ? Number(minutes) : null,
     // A row that isn't asked isn't kept (weights has no metres, water no split,
@@ -625,12 +664,33 @@ function LogEditor({
                   often straight from the camera, and a keyboard over the form
                   is the wrong first move. Tap the field when you want to type. */}
               <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                value={shownTitle}
+                onChange={(e) => {
+                  setAutoName(false);
+                  setTitle(e.target.value);
+                }}
                 className={inputCls}
               />
               <div className={labelCls}>Type</div>
               {typeGrid(extraCategories)}
+              {hasZone(category) && (
+                <div className="mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+                  {intensities.map((z) => (
+                    <button
+                      key={z}
+                      type="button"
+                      onClick={() => setZone(zone === z ? null : z)}
+                      aria-pressed={zone === z}
+                      className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
+                        zone === z,
+                      )}`}
+                    >
+                      <Dot color={teamZoneColor(z) ?? intensityMeta[z].color} />
+                      {intensityMeta[z].label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
 
