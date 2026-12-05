@@ -214,6 +214,9 @@ own words, the date. Newest at the bottom of each part.
     team opens on Varsity Home with the oars intro (the owner too, who has the console and Match);
     no team, Match. (2026-12-05: "on my phone it still first shows the webpage", "when the app opens
     it is smooth and even for me it opens in varsity with the animation".)
+    Every opening, not only the first: the phone may keep the app's session from one opening to the
+    next, so an opening is told by how the page was loaded, never by a flag left in storage.
+    (2026-12-05: "still when i open the app from homescreen it showes the webpage for like 30 seconds".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

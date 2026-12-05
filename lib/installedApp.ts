@@ -75,11 +75,17 @@ export function lastHome(): string | null {
   (sb-…-auth-token), readable here. The page is hidden while it moves on, so
   the website never shows.
 
+  An opening is a fresh load ("navigate", not a reload or Back) that did not
+  come from a page of our own. It used to be a flag in sessionStorage, but an
+  iPhone can keep a home-screen app's sessionStorage from one opening to the
+  next, and then every opening after the first showed the website until
+  sign-in loaded (owner, 2026-12-05: "it shows the webpage for like 30 seconds").
+
   Kept as ONE plain string with the keys passed in at the end: the production
   build folded the old mix of quotes and template strings and dropped a piece
   of it, so the live script did not parse and never ran (found 2026-12-05).
 */
 const LAUNCH_BODY =
-  'function(K,C){try{var n=navigator,p=location.pathname;if(!(matchMedia("(display-mode: standalone)").matches||n.standalone===true||/UNIsportApp/.test(n.userAgent)))return;if(p!=="/"&&p!=="/match"&&p!=="/gyms")return;if(sessionStorage.getItem("unisport.launched"))return;sessionStorage.setItem("unisport.launched","1");var t="/login";if(/(^|; *)sb-[^=]*-auth-token/.test(document.cookie)){var h=localStorage.getItem(K);t=h&&h.indexOf("/varsity")===0?"/varsity/home":"/match"}if(t==="/match")sessionStorage.setItem(C,"1");if(t===p)return;document.documentElement.style.visibility="hidden";location.replace(t)}catch(e){}}';
+  'function(K,C){try{var n=navigator,p=location.pathname,d=document;if(!(matchMedia("(display-mode: standalone)").matches||n.standalone===true||/UNIsportApp/.test(n.userAgent)))return;if(p!=="/"&&p!=="/match"&&p!=="/gyms")return;var v=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(v&&v.type&&v.type!=="navigate")return;if(d.referrer&&d.referrer.indexOf(location.origin)===0)return;var t="/login";if(/(^|; *)sb-[^=]*-auth-token/.test(d.cookie)){var h=localStorage.getItem(K);t=h&&h.indexOf("/varsity")===0?"/varsity/home":"/match"}if(t==="/match")sessionStorage.setItem(C,"1");if(t===p)return;d.documentElement.style.visibility="hidden";location.replace(t)}catch(x){}}';
 
 export const LAUNCH_SCRIPT = "(" + LAUNCH_BODY + ")(" + JSON.stringify(LAST_HOME) + "," + JSON.stringify(LAUNCH_CHECK) + ");";
