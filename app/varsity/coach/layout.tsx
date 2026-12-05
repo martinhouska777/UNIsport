@@ -54,7 +54,8 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
      side must not replay its title sequence (lib/varsity/mode.ts). */
   useEffect(() => {
     markMode("varsity");
-    rememberHome("/varsity/coach");
+    // The app opens on Varsity with its intro (lib/installedApp.ts).
+    rememberHome("/varsity/home");
   }, []);
 
   useEffect(() => {

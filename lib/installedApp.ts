@@ -5,16 +5,21 @@
 
   An iPhone keeps a home-screen app's sign-in apart from Safari's, so the first
   launch is often signed out. Signed out, the installed app opens the sign-in
-  screen instead of the landing page. Signed in, it opens the side you were
-  last on: Varsity (with its intro) or Match.
+  screen instead of the landing page. Signed in, anyone on a team opens on
+  Varsity with its intro, everyone else on Match (owner, 2026-12-05: "when the
+  app opens it is smooth and even for me it opens in varsity with the animation").
+
+  The choice is made by LAUNCH_SCRIPT, in the page's head, before anything is
+  drawn: deciding after sign-in had loaded painted the website first.
 */
 
-/** True inside the app opened from the home screen, not a browser tab. */
+/** True inside the app opened from the home screen (or the App Store app), not a browser tab. */
 export function isInstalledApp(): boolean {
   if (typeof window === "undefined") return false;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    /UNIsportApp/.test(window.navigator.userAgent)
   );
 }
 
@@ -24,13 +29,34 @@ export function signedOutHome(): string {
 }
 
 const LAST_HOME = "unisport.lastHome";
+const LAUNCH_CHECK = "unisport.launchCheck";
 
-/** Remembered by each side's shell, so the next launch opens there. */
-export function rememberHome(path: "/match" | "/varsity/home" | "/varsity/coach") {
+/** True once, on a launch that opened Match without knowing about a team. */
+export function takeLaunchCheck(): boolean {
+  try {
+    const v = sessionStorage.getItem(LAUNCH_CHECK);
+    sessionStorage.removeItem(LAUNCH_CHECK);
+    return v === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Set by the Varsity shells: this person is on a team, so the app opens on Varsity. */
+export function rememberHome(path: "/varsity/home") {
   try {
     localStorage.setItem(LAST_HOME, path);
   } catch {
-    /* private browsing: the app opens on Match as before */
+    /* private browsing: the app opens on Match */
+  }
+}
+
+/** Someone not on a team (or a new account on this phone) opens on Match again. */
+export function forgetHome() {
+  try {
+    localStorage.removeItem(LAST_HOME);
+  } catch {
+    /* nothing to forget */
   }
 }
 
@@ -43,18 +69,25 @@ export function lastHome(): string | null {
 }
 
 /*
-  A LAUNCH, not a move inside the app: a fresh page load in the installed app
-  with nowhere it came from. Tapping a tab never counts.
+  Runs inline at the top of <body>, before the first paint. Only on a LAUNCH:
+  the installed app, onto its front door ("/", "/match", or "/gyms" from an
+  old install), once per opening. A signed-in phone has the Supabase cookie
+  (sb-…-auth-token), readable here. The page is hidden while it moves on, so
+  the website never shows.
 */
-export function isLaunch(): boolean {
-  if (!isInstalledApp()) return false;
-  // Once per opening: switching to Match afterwards must not bounce you back.
-  try {
-    if (sessionStorage.getItem("unisport.launched")) return false;
-    sessionStorage.setItem("unisport.launched", "1");
-  } catch {
-    /* storage off: fall through to the page-load check */
-  }
-  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  return nav?.type === "navigate" && !document.referrer && window.history.length <= 1;
-}
+export const LAUNCH_SCRIPT =
+  "(function(){try{" +
+  'var n=navigator,p=location.pathname;' +
+  'if(!(matchMedia("(display-mode: standalone)").matches||n.standalone===true||/UNIsportApp/.test(n.userAgent)))return;' +
+  'if(p!=="/"&&p!=="/match"&&p!=="/gyms")return;' +
+  'if(sessionStorage.getItem("unisport.launched"))return;' +
+  'sessionStorage.setItem("unisport.launched","1");' +
+  'var t="/login";' +
+  'if(/(^|; *)sb-[^=]*-auth-token/.test(document.cookie)){' +
+  `var h=localStorage.getItem("${LAST_HOME}");t=h&&h.indexOf("/varsity")===0?"/varsity/home":"/match"}` +
+  // Not known to be on a team on this phone yet: Match checks once it knows.
+  `if(t==="/match")sessionStorage.setItem("${LAUNCH_CHECK}","1");` +
+  "if(t===p)return;" +
+  'document.documentElement.style.visibility="hidden";' +
+  "location.replace(t)" +
+  "}catch(e){}})();";

@@ -12,6 +12,7 @@ import { AppStateProvider } from "@/components/AppState";
 import { ThemeModeProvider } from "@/components/ThemeMode";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { SITE_URL } from "@/lib/siteUrl";
+import { LAUNCH_SCRIPT } from "@/lib/installedApp";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -75,6 +76,8 @@ export default function RootLayout({
       className={`${geistMono.variable} ${jakarta.variable} ${playfair.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        {/* The installed app opens on the app, never the website (lib/installedApp.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: LAUNCH_SCRIPT }} />
         {/*
           HOLD THE PAINT FOR A DARK-MODE VISITOR. Runs before anything below it
           is drawn. The saved choice lives in the browser, so the HTML we just

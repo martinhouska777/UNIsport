@@ -21,7 +21,7 @@ import SchoolIntro from "@/components/SchoolIntro";
 import { useDoor } from "@/components/useDoor";
 import { appTour } from "@/lib/tour";
 import { getUniversity, neutralTheme } from "@/lib/themes";
-import { isLaunch, lastHome, signedOutHome } from "@/lib/installedApp";
+import { forgetHome, rememberHome, signedOutHome, takeLaunchCheck } from "@/lib/installedApp";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, loggedIn, studentReady, varsityReady, universityKey, userId } = useAppState();
@@ -54,23 +54,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [ready, loggedIn, studentReady, varsityReady, door.closed, router]);
 
   /*
-    THE APP OPENS ON MATCH (owner, 2026-10-03). New installs get that from the
-    manifest; a phone that installed the app before keeps the start address it
-    was given then — /gyms — and iOS never re-reads it. So a LAUNCH onto /gyms
-    (the installed app, a fresh page load, nowhere it came from, no history) is
-    sent on to Match. Tapping the Gyms tab is a client-side move and never
-    reaches this; it runs once, on the load.
-  */
-  /*
-    …AND IT OPENS WHERE YOU WERE LAST (owner, 2026-12-05: "it will straight go
-    to app without website just show the animation and be there"). A rower who
-    was on Varsity last time opens on Varsity, its intro playing, not on Match.
+    WHERE THE APP OPENS is decided before the page is drawn (LAUNCH_SCRIPT in
+    lib/installedApp.ts): on a team, Varsity with its intro; otherwise Match.
+    Someone with no team on this phone opens on Match again. A launch that
+    landed here before this phone knew about the team goes on to Varsity.
   */
   useEffect(() => {
-    if (!ready || !loggedIn || !isLaunch()) return;
-    const last = lastHome();
-    if (varsityReady && last && last.startsWith("/varsity")) router.replace(last);
-    else if (window.location.pathname === "/gyms") router.replace("/match");
+    if (!ready || !loggedIn) return;
+    const check = takeLaunchCheck();
+    if (!varsityReady) {
+      forgetHome();
+      return;
+    }
+    rememberHome("/varsity/home");
+    if (check) router.replace("/varsity/home");
   }, [ready, loggedIn, varsityReady, router]);
 
   const uni = getUniversity(universityKey);

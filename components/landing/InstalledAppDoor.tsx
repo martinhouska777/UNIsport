@@ -1,9 +1,9 @@
 "use client";
 
 /*
-  The landing is the website. Opened from the home screen it steps aside:
-  signed in, into the app where you were last; signed out, onto sign-in
-  (lib/installedApp.ts). In a browser tab it does nothing.
+  The landing is the website. Opened from the home screen it steps aside
+  (lib/installedApp.ts). LAUNCH_SCRIPT normally does this before the page is
+  drawn; this is the fallback if the page was reached some other way.
 */
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
