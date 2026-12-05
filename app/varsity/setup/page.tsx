@@ -46,6 +46,7 @@ import { weightOptions, weightToKg, type WeightUnit } from "@/lib/varsity/units"
 import type { Side } from "@/lib/varsity/coachLineup";
 import { saveFailureDetail, type SaveFailure } from "@/lib/saveFailure";
 import Segmented from "@/components/ui/Segmented";
+import { signedOutHome } from "@/lib/installedApp";
 
 /*
   Where setup leads. Back to the invite that started this, if there was one —
@@ -91,7 +92,7 @@ export default function VarsitySetupPage() {
 
   useEffect(() => {
     if (!ready) return;
-    if (!loggedIn) router.replace("/");
+    if (!loggedIn) router.replace(signedOutHome());
     // Already done — don't make anyone re-answer it. Same destination as
     // finish() below: saving flips varsityReady, so this effect fires right
     // after finish() has navigated, and it used to win with Varsity home —

@@ -27,6 +27,7 @@ import VarsitySideNav from "@/components/varsity/VarsitySideNav";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { useSettingsMode } from "@/components/settings/SettingsShell";
 import { getUniversity, neutralTheme } from "@/lib/themes";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const { ready, loggedIn, universityKey } = useAppState();
@@ -35,7 +36,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const router = useRouter();
 
   useEffect(() => {
-    if (ready && !loggedIn) router.replace("/");
+    if (ready && !loggedIn) router.replace(signedOutHome());
   }, [ready, loggedIn, router]);
 
   if (!ready || !loggedIn) return null;

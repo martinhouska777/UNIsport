@@ -21,6 +21,7 @@ import SchoolIntro from "@/components/SchoolIntro";
 import { useDoor } from "@/components/useDoor";
 import { appTour } from "@/lib/tour";
 import { getUniversity, neutralTheme } from "@/lib/themes";
+import { isLaunch, lastHome, signedOutHome } from "@/lib/installedApp";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, loggedIn, studentReady, varsityReady, universityKey, userId } = useAppState();
@@ -43,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    if (!loggedIn) router.replace("/");
+    if (!loggedIn) router.replace(signedOutHome());
     // These tabs ARE the student side, so they need the student setup. A rower
     // who came in through a team link (the installed app opens on /match) goes
     // to Varsity instead; choosing "Student" in the mode switcher still goes
@@ -60,16 +61,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     sent on to Match. Tapping the Gyms tab is a client-side move and never
     reaches this; it runs once, on the load.
   */
+  /*
+    …AND IT OPENS WHERE YOU WERE LAST (owner, 2026-12-05: "it will straight go
+    to app without website just show the animation and be there"). A rower who
+    was on Varsity last time opens on Varsity, its intro playing, not on Match.
+  */
   useEffect(() => {
-    if (window.location.pathname !== "/gyms") return;
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const launched =
-      window.matchMedia("(display-mode: standalone)").matches &&
-      nav?.type === "navigate" &&
-      !document.referrer &&
-      window.history.length <= 1;
-    if (launched) router.replace("/match");
-  }, [router]);
+    if (!ready || !loggedIn || !isLaunch()) return;
+    const last = lastHome();
+    if (varsityReady && last && last.startsWith("/varsity")) router.replace(last);
+    else if (window.location.pathname === "/gyms") router.replace("/match");
+  }, [ready, loggedIn, varsityReady, router]);
 
   const uni = getUniversity(universityKey);
   const theme = uni?.theme ?? neutralTheme;

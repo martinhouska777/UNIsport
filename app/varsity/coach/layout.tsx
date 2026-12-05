@@ -24,6 +24,7 @@ import { useMembership } from "@/components/varsity/useMembership";
 import { canOpenConsole, can } from "@/lib/varsity/membership";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { markMode } from "@/lib/varsity/mode";
+import { signedOutHome, rememberHome } from "@/lib/installedApp";
 
 const TEAM_TAB = "/varsity/coach/team";
 const SETTINGS = "/varsity/coach/settings";
@@ -53,12 +54,13 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
      side must not replay its title sequence (lib/varsity/mode.ts). */
   useEffect(() => {
     markMode("varsity");
+    rememberHome("/varsity/coach");
   }, []);
 
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) {
-      router.replace("/");
+      router.replace(signedOutHome());
       return;
     }
     if (!varsityReady) {

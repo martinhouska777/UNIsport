@@ -206,6 +206,11 @@ own words, the date. Newest at the bottom of each part.
     the sheet colours green, yellow or red keeps that zone's colour. (2026-12-05: "put there the past
     real training and lineups there were in past weeks", "dont name the blocks though just when
     somebody click the calendar they will see it there".)
+    The app opened from the home screen never shows the website: signed in, it opens the side you
+    were on last (Varsity with its oars intro, the console, or Match); signed out, the sign-in
+    screen, also after Log out (`lib/installedApp.ts`). (2026-12-05: "when you put in on home screen
+    and you signed in it will straight go to app without website just show the animation and be
+    there".)
     Leaderboards has a dropdown at the top left, beside People and Groups: Time trained, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

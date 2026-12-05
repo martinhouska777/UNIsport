@@ -12,6 +12,7 @@ import Contact from "@/components/landing/Contact";
 import LandingFooter from "@/components/landing/LandingFooter";
 import { PhoneModeProvider } from "@/components/landing/PhoneMode";
 import Link from "next/link";
+import InstalledAppDoor from "@/components/landing/InstalledAppDoor";
 import { seeAll, studentFeatures, studentStory, varsityFeatures, varsityStory, type LandingView } from "@/lib/landingCopy";
 
 /*
@@ -75,6 +76,7 @@ export default function LandingPage({ view = "all" }: { view?: LandingView }) {
     <div
       className={`${instrumentSerif.variable} l-grid relative flex min-h-screen flex-col overflow-x-clip bg-l-bg font-sans text-l-text`}
     >
+      <InstalledAppDoor />
       <PhoneModeProvider>
       <LandingNav view={view} />
       {/* flex-1 so the footer sits at the bottom of the two short views

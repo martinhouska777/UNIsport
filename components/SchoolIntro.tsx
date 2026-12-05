@@ -43,6 +43,7 @@ import { CREST_SHIELD_PATH, crestFor } from "@/lib/crests";
 import { getUniversity } from "@/lib/themes";
 import { consumeSignIn, peekSignIn } from "@/lib/loginIntro";
 import { inVarsityMode, markMode } from "@/lib/varsity/mode";
+import { rememberHome } from "@/lib/installedApp";
 
 /** The crest's height on screen, in px. The width follows the 100:116 drawing. */
 const CREST_HEIGHT = 104;
@@ -83,6 +84,8 @@ export default function SchoolIntro({
   */
   useEffect(() => {
     markMode("student");
+    // The next launch from the home screen opens Match (lib/installedApp).
+    rememberHome("/match");
     consumeSignIn();
   }, []);
 

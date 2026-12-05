@@ -21,6 +21,7 @@ import LoadingGate from "@/components/LoadingGate";
 import UniversityCrest from "@/components/UniversityCrest";
 import { getUniversity, neutralTheme } from "@/lib/themes";
 import { openingDayLabel } from "@/lib/opening";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function OpeningPage() {
   const router = useRouter();
@@ -29,7 +30,7 @@ export default function OpeningPage() {
 
   useEffect(() => {
     if (!ready) return;
-    if (!loggedIn) router.replace("/");
+    if (!loggedIn) router.replace(signedOutHome());
     else if (!studentReady) router.replace(varsityFirstHome(varsityReady) ?? "/onboarding");
     else if (!checking && !closed) router.replace("/match");
   }, [ready, loggedIn, studentReady, varsityReady, checking, closed, router]);
@@ -63,7 +64,7 @@ export default function OpeningPage() {
           type="button"
           onClick={async () => {
             await logout();
-            router.replace("/");
+            router.replace(signedOutHome());
           }}
           className="tap44 mt-8 text-[13px] text-muted"
         >

@@ -12,6 +12,7 @@ import { useAppState } from "@/components/AppState";
 import Button from "@/components/ui/Button";
 import { Group, RowFrame } from "@/components/settings/SettingsShell";
 import { IconTrash } from "@/components/icons";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function DeleteAccount() {
   const { logout } = useAppState();
@@ -27,7 +28,7 @@ export default function DeleteAccount() {
       const res = await fetch("/api/account/delete", { method: "POST" });
       if (!res.ok) throw new Error(String(res.status));
       await logout().catch(() => {});
-      router.replace("/");
+      router.replace(signedOutHome());
     } catch {
       setError("Couldn’t delete the account. Try again.");
       setBusy(false);

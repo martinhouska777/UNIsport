@@ -39,6 +39,7 @@ import { getUniversity } from "@/lib/themes";
 import OarMark from "@/components/varsity/OarMark";
 import { inVarsityMode, markMode } from "@/lib/varsity/mode";
 import { consumeSignIn } from "@/lib/loginIntro";
+import { rememberHome } from "@/lib/installedApp";
 
 // The motto lands at ~1.6s (globals.css); hold it long enough to read, then
 // fade. The hold was 0.15s until 2026-09-27 (the owner: EX NEMO "not
@@ -73,6 +74,8 @@ export default function VarsityIntro({
   // state initializer above, which React may run twice in development.
   useEffect(() => {
     markMode("varsity");
+    // The next launch from the home screen opens Varsity (lib/installedApp).
+    rememberHome("/varsity/home");
     /*
       A rower who signs in and lands straight on the varsity side has now been
       greeted — by THIS sequence. Tear off the sign-in note so the student

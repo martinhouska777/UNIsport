@@ -33,6 +33,7 @@ import TeamColors from "@/components/varsity/TeamColors";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import TourGate from "@/components/tour/TourGate";
 import { varsityTour } from "@/lib/varsity/varsityTour";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function VarsityLayout({ children }: { children: React.ReactNode }) {
   const { ready, loggedIn, varsityReady, userId } = useAppState();
@@ -47,7 +48,7 @@ export default function VarsityLayout({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) {
-      router.replace("/");
+      router.replace(signedOutHome());
       return;
     }
     if (!varsityReady) {

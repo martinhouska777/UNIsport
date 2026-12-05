@@ -7,6 +7,7 @@ import ThemeProvider from "@/components/ThemeProvider";
 import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
 import SchoolIntro from "@/components/SchoolIntro";
 import { getUniversity, neutralTheme } from "@/lib/themes";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function OnboardingPage() {
   const { ready, loggedIn, universityKey } = useAppState();
@@ -14,7 +15,7 @@ export default function OnboardingPage() {
 
   // Onboarding is post-login (Zone 2). If not logged in, go back to the landing.
   useEffect(() => {
-    if (ready && !loggedIn) router.replace("/");
+    if (ready && !loggedIn) router.replace(signedOutHome());
   }, [ready, loggedIn, router]);
 
   if (!ready || !loggedIn) return null;

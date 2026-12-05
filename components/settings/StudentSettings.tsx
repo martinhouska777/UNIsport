@@ -39,6 +39,7 @@ import SchoolCrest from "@/components/SchoolCrest";
 import { crestFor } from "@/lib/crests";
 import { appTour, requestTour, resetTour } from "@/lib/tour";
 import { IconBarbell, IconBlock, IconBulb, IconPencil, IconShield } from "@/components/icons";
+import { signedOutHome } from "@/lib/installedApp";
 
 
 export default function StudentSettings() {
@@ -183,7 +184,7 @@ export default function StudentSettings() {
               full
               onClick={async () => {
                 await logout();
-                router.replace("/");
+                router.replace(signedOutHome());
               }}
             >
               Log out

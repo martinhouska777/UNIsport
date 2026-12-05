@@ -53,6 +53,7 @@ import { can, canOpenConsole, roleLabel } from "@/lib/varsity/membership";
 import { requestTour, resetTour } from "@/lib/tour";
 import { varsityTour } from "@/lib/varsity/varsityTour";
 import { IconBulb, IconCalendar, IconClipboard, IconPencil, IconUser } from "@/components/icons";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function VarsitySettings() {
   const { userId, logout } = useAppState();
@@ -160,7 +161,7 @@ export default function VarsitySettings() {
           full
           onClick={async () => {
             await logout();
-            router.replace("/");
+            router.replace(signedOutHome());
           }}
         >
           Log out

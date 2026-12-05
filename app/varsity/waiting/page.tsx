@@ -25,6 +25,7 @@ import { useMembership } from "@/components/varsity/useMembership";
 import { VARSITY_HOME } from "@/lib/varsity/theme";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { IconClock } from "@/components/icons";
+import { signedOutHome } from "@/lib/installedApp";
 
 export default function VarsityWaitingPage() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function VarsityWaitingPage() {
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) {
-      router.replace("/");
+      router.replace(signedOutHome());
       return;
     }
     if (loading || failed) return; // a lookup that failed is not "no team"
@@ -121,7 +122,7 @@ export default function VarsityWaitingPage() {
           type="button"
           onClick={async () => {
             await logout();
-            router.replace("/");
+            router.replace(signedOutHome());
           }}
           className="mt-7 text-[12px] text-muted"
         >
