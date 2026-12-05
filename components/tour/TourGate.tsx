@@ -22,11 +22,13 @@
 */
 import { useEffect, useState } from "react";
 import TourOverlay from "@/components/tour/TourOverlay";
-import { hasSeenTour, markTourSeen, onTourRequest, takeTourRequest, type Tour } from "@/lib/tour";
+import { markTourSeen, onTourRequest, takeTourRequest, type Tour } from "@/lib/tour";
 
 export default function TourGate({ tour, userId }: { tour: Tour; userId: string }) {
-  // A request from Settings beats the seen flag — that is someone asking for it.
-  const [run, setRun] = useState(() => takeTourRequest(tour) || !hasSeenTour(tour, userId));
+  // Only when asked for, from Take the tour in Settings: a walk never opens on
+  // its own any more (owner, 2026-12-05: "make tutorial just in setting not
+  // automatically").
+  const [run, setRun] = useState(() => takeTourRequest(tour));
 
   // …and a request raised while this gate is already mounted arrives here.
   useEffect(() => onTourRequest(tour, () => setRun(true)), [tour]);

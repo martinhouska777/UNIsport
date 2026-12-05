@@ -308,3 +308,6 @@ own words, the date. Newest at the bottom of each part.
     to the arrows and grows back, and the caption never jumps. A stray tap elsewhere in that
     light (a house, the gap beside an arrow) does nothing; Next moves on. (2026-10-18: "when you're supposed to click on leaderboards
     it clicks differently, so fix that and make sure it's smooth".)
+30. **A walk never opens on its own.** Not the first time you sign in, not on Varsity, not in
+    the Console: it runs only from Take the tour in Settings. (2026-12-05: "make tutorial just
+    in setting not automatically".)
