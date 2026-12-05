@@ -173,6 +173,8 @@ own words, the date. Newest at the bottom of each part.
     Other), solid school colour once one is picked. With a Type picked, Distance is that Type's
     metres. (2026-12-05: "in leaderboards make it also like on top left filter and you can put
     there like all of the types of workouts", "dropdown filter".)
+    Winter points counts at most one Weights session a day (a second one is "2nd today", 0), in
+    the defaults and the HUBC event. (2026-12-05: "cap the wight to 1 a day".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

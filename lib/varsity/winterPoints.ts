@@ -190,7 +190,7 @@ export const defaultActivities = (): WpActivity[] => [
   act("run", "Run", "run", "#c084fc", 0.75, "min", { hr: true }),
   act("ski", "Cross country ski", "other", "#0891b2", 0.5, "min", { hr: true }),
   act("other", "Miscellaneous cardio", "other", "#676d76", 0.1, "min", { hr: true }),
-  act("weights", "Weights", "weights", "#ff00ff", 50, "session", { most: 3, short: 60, cardio: false }),
+  act("weights", "Weights", "weights", "#ff00ff", 50, "session", { most: 3, short: 60, dayMost: 1, cardio: false }),
   act("core", "Core", "weights", "#16a34a", 10, "session", { cday: 60, dayMost: 1, cardio: false }),
   act("stretch", "Stretching", "weights", "#0d9488", 10, "session", { short: 10, cday: 60, dayMost: 1, cardio: false }),
   act("hard", "Hard workout", "erg", "#b91c1c", 100, "session", { most: 2 }),
