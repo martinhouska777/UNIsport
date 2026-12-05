@@ -82,6 +82,8 @@ import {
 import {
   IconTrophy,
   IconCamera,
+  IconImage,
+  IconSparkle,
   IconPlus,
   IconCheck,
   IconCheckCircle,
@@ -476,6 +478,23 @@ function LogEditor({
     setScanFilled(false);
     void scanErgPhoto(file).then(applyScan);
   };
+  /*
+    THE MONITOR PHOTO WITHOUT THE READ (owner, 2026-12-05: "people can log
+    manually and add picture so it doesnt use ai all the time"): the picture is
+    kept as the session's photo, the numbers are typed by hand.
+  */
+  const plainRef = useRef<HTMLInputElement>(null);
+  const addPlainPicture = (file: File | undefined) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    fileToDataUrl(file)
+      .then((image) => {
+        setScanned((prev) => ({ ...prev, image }));
+        setScanMsg(null);
+      })
+      .catch((e) => console.error("photo:", e))
+      .finally(() => setPhotoBusy(false));
+  };
 
   /*
     THE SAME LOOK AS THE STUDENT "LOG SESSION" (owner, 2026-10-01: "make it
@@ -515,7 +534,7 @@ function LogEditor({
     <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
       {options.map(({ category: c, label, sub: own, color }) => (
         <button
-          key={c}
+          key={`${c}:${own ?? ""}`}
           type="button"
           onClick={() => {
             setCategory(c);
@@ -870,6 +889,30 @@ function LogEditor({
               >
                 <IconCamera size={20} />
                 {scanning ? "Reading photo…" : scanFilled ? "Scan again" : fields.scan}
+                {/* The AI mark (owner, 2026-12-05: "for the red button put there like ai mark"). */}
+                <span className="flex items-center gap-0.5 rounded-full bg-primary-contrast px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
+                  <IconSparkle size={10} />
+                  AI
+                </span>
+              </button>
+              <input
+                ref={plainRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  addPlainPicture(e.target.files?.[0]);
+                  e.target.value = ""; // the same file can be picked again
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => plainRef.current?.click()}
+                disabled={scanning || photoBusy}
+                className="mt-2 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
+              >
+                <IconImage size={20} />
+                Add picture
               </button>
               {scanFilled && !scanning && !scanMsg && (
                 <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-success">

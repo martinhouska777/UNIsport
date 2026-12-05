@@ -164,6 +164,10 @@ own words, the date. Newest at the bottom of each part.
     A scanned C2, RP3 or BikeErg monitor photo shows under the scan button as soon as it is in,
     the photo row's tile with an × to take it off, and again when the log reopens. (2026-12-05:
     "when youre scanning c2 or rp 3 when you upload it show the photo there".)
+    The red Scan button carries a small AI tag, and under it an Add picture button keeps the
+    monitor photo with no AI read, so the numbers are typed in by hand. (2026-12-05: "make it so
+    people can log manually and add picture so it doesnt use ai all the time", "for the red
+    button put there like ai mark".)
     A teammate's card (Profile, Team, a person) has a Workouts rectangle under Calendar, the
     same row, opening what they did day by day: each day's winter points in the school colour
     beside the date, each workout's points on its right and why one scored nothing under it.

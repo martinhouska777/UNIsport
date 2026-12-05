@@ -332,6 +332,23 @@ export const IconApple = ({ size = 16, ...rest }: IconProps) => (
   </svg>
 );
 
+// The AI mark: a four-point sparkle, filled.
+export const IconSparkle = (p: IconProps) => (
+  <Base {...p} fill="currentColor" stroke="none">
+    <path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" />
+    <path d="M19 15.5c.3 2 1.2 2.9 3 3.2-1.8.3-2.7 1.2-3 3.2-.3-2-1.2-2.9-3-3.2 1.8-.3 2.7-1.2 3-3.2z" />
+  </Base>
+);
+
+// A picture: frame, sun, hill.
+export const IconImage = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3" y="4.5" width="18" height="15" rx="2" />
+    <circle cx="8.5" cy="9.5" r="1.6" />
+    <path d="M21 16l-5-5-8.5 8.5" />
+  </Base>
+);
+
 export const IconCamera = (p: IconProps) => (
   <Base {...p}>
     <path d="M3 9a2 2 0 0 1 2-2h2l1.5-2h7L17 7h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
