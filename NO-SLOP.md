@@ -164,7 +164,11 @@ own words, the date. Newest at the bottom of each part.
     stats or names on any Varsity screen; empty is empty until the team logs. A teammate's
     calendar shows their own sessions and photos. The walks keep their example data, which is
     gone when the walk ends. (2026-12-04: "no demo we are doing it for real now just the
-    varsity".)
+    varsity".) That means the live database too, not only the code: the old fall season (the
+    HUBC sheet and demo season's plan, the 8×500m boards, water race results, 5k results,
+    lineups) was still in the tables and is erased by `db/varsity_erase_fall_season_2026-12-05.sql`.
+    (2026-12-05: "i still see 8x5000 meteres and resuts from water also i seee some water
+    workouts that should be erased".)
     For real also means the team is only the people who joined it: no hand-typed roster (the
     HUBC sheet with Cameron Beyki and the rest), no "Which of these is you?" or "Pick your name",
     since your account is your place on the team and your boats. A walk's example crew uses
