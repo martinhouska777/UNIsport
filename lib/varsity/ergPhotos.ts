@@ -56,22 +56,66 @@ async function put(bucket: string, path: string, dataUrl: string): Promise<strin
     console.error(`upload to ${bucket}:`, error.message);
     return null;
   }
+  // A new photo at the same path: the old link would show the old picture.
+  links.delete(`${bucket}/${path}`);
   return path;
+}
+
+/*
+  ONE LINK PER PHOTO, KEPT (owner, 2026-12-05: "sometimes when i click other
+  people the picture dont load or it takes long to load them").
+
+  Every opening of a workout used to ask for a brand-new signed link, and a new
+  link is a new address, so the phone downloaded the whole photo (up to 700 KB)
+  again each time and could never show it from its own cache. A link is now
+  kept until shortly before it runs out, a second ask for the same photo while
+  the first is on its way waits for that one, and a failed ask is tried once
+  more before the photo counts as unopenable.
+*/
+const links = new Map<string, { url: string; until: number }>();
+const asking = new Map<string, Promise<string | null>>();
+const KEEP_MS = (SIGNED_URL_SECONDS - 10 * 60) * 1000;
+
+function keep(bucket: string, path: string, url: string) {
+  links.set(`${bucket}/${path}`, { url, until: Date.now() + KEEP_MS });
+}
+
+function kept(bucket: string, path: string): string | null {
+  const hit = links.get(`${bucket}/${path}`);
+  return hit && hit.until > Date.now() ? hit.url : null;
 }
 
 async function signed(bucket: string, path: string | null | undefined): Promise<string | null> {
   if (!path) return null;
   if (path.startsWith("data:")) return path;
   if (!hasSupabaseEnv()) return null;
-  const supabase = createClient();
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrl(path, SIGNED_URL_SECONDS);
-  if (error || !data) {
-    console.error(`sign ${bucket}:`, error?.message);
+  const hit = kept(bucket, path);
+  if (hit) return hit;
+  const key = `${bucket}/${path}`;
+  const pending = asking.get(key);
+  if (pending) return pending;
+  const ask = (async () => {
+    const supabase = createClient();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await supabase.storage
+        .from(bucket)
+        .createSignedUrl(path, SIGNED_URL_SECONDS);
+      if (data?.signedUrl) {
+        keep(bucket, path, data.signedUrl);
+        return data.signedUrl;
+      }
+      console.error(`sign ${bucket}:`, error?.message);
+    }
     return null;
-  }
-  return data.signedUrl;
+  })().finally(() => asking.delete(key));
+  asking.set(key, ask);
+  return ask;
+}
+
+/* Forget the kept link and ask again: for a picture whose link failed to load. */
+async function signedAgain(bucket: string, path: string | null | undefined): Promise<string | null> {
+  if (path) links.delete(`${bucket}/${path}`);
+  return signed(bucket, path);
 }
 
 /*
@@ -94,6 +138,7 @@ export async function uploadErgPhoto(
    A value that is already an image (the drawn stand-in the example board uses)
    is handed straight back — there is nothing stored to sign. */
 export const ergPhotoUrl = (path: string | null): Promise<string | null> => signed(BUCKET, path);
+export const ergPhotoUrlAgain = (path: string | null): Promise<string | null> => signedAgain(BUCKET, path);
 
 /* Remove a photo — used when its result comes off the board. */
 export async function deleteErgPhoto(path: string | null): Promise<void> {
@@ -122,6 +167,37 @@ export async function uploadLogPhoto(
 
 export const logPhotoUrl = (path: string | null | undefined): Promise<string | null> =>
   signed(LOG_BUCKET, path);
+export const logPhotoUrlAgain = (path: string | null | undefined): Promise<string | null> =>
+  signedAgain(LOG_BUCKET, path);
+
+/*
+  READY BEFORE THE TAP. A calendar or a Workouts list that has just loaded asks
+  for every photo's link in ONE request, and the newest few start downloading,
+  so the workout opened next shows its picture at once instead of waiting for
+  a link and then the download. `logs` newest last, the order the lists read.
+*/
+const WARM = 4;
+const warmed = new Set<string>();
+
+export async function prefetchLogPhotos(logs: { photoPath?: string | null }[]): Promise<void> {
+  if (!hasSupabaseEnv() || typeof window === "undefined") return;
+  const paths = [...new Set(logs.map((l) => l.photoPath).filter((p): p is string => !!p && !p.startsWith("data:")))];
+  if (paths.length === 0) return;
+  const missing = paths.filter((p) => !kept(LOG_BUCKET, p));
+  if (missing.length) {
+    const supabase = createClient();
+    const { data } = await supabase.storage.from(LOG_BUCKET).createSignedUrls(missing, SIGNED_URL_SECONDS);
+    for (const row of data ?? []) if (row.path && row.signedUrl) keep(LOG_BUCKET, row.path, row.signedUrl);
+  }
+  for (const p of paths.slice(-WARM).reverse()) {
+    const url = kept(LOG_BUCKET, p);
+    if (!url || warmed.has(url)) continue;
+    warmed.add(url);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+  }
+}
 
 export async function deleteLogPhoto(athleteId: string, logId: string): Promise<void> {
   if (!athleteId || !logId || !hasSupabaseEnv()) return;

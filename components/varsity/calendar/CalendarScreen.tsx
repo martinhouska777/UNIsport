@@ -56,6 +56,7 @@ import CategoryStatsSheet from "@/components/varsity/calendar/CategoryStatsSheet
 import { useAppState } from "@/components/AppState";
 import { useUnits } from "@/components/useUnits";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
+import { prefetchLogPhotos } from "@/lib/varsity/ergPhotos";
 import WinterPointsDay from "@/components/varsity/winter/WinterPointsDay";
 import { fetchPlan } from "@/lib/varsity/planStore";
 import { logKindOf } from "@/lib/varsity/athleteHome";
@@ -427,7 +428,9 @@ export default function CalendarScreen({
       const from = toISO(new Date(view.y, view.m, 1));
       const to = toISO(new Date(view.y, view.m + 1, 0));
       const rows = await fetchLogsInRange(whose, from, to);
-      if (active) setLogs(rows);
+      if (!active) return;
+      setLogs(rows);
+      void prefetchLogPhotos(rows);
     })();
     return () => {
       active = false;

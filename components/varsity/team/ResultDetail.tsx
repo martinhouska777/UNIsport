@@ -38,7 +38,7 @@
 */
 import { useEffect, useMemo, useState } from "react";
 import Sheet from "@/components/varsity/Sheet";
-import { ergPhotoUrl } from "@/lib/varsity/ergPhotos";
+import { ergPhotoUrl, ergPhotoUrlAgain } from "@/lib/varsity/ergPhotos";
 import { secToClock, secToSplit, deriveWatts, wattsPerKg } from "@/lib/varsity/ergMath";
 import {
   initialsOf,
@@ -93,8 +93,10 @@ export default function ResultDetail({
   /* Open a previous edition's board in place of this one. */
   onOpenWorkout?: (dayKey: string) => void;
 }) {
-  const [photo, setPhoto] = useState<string | null>(null);
+  // undefined while the link is on its way, null when there is none to be had.
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [photoRetried, setPhotoRetried] = useState(false);
 
   // Signed once, when the sheet opens — a board of forty rows must never sign
   // forty urls it will not use.
@@ -105,6 +107,16 @@ export default function ResultDetail({
       active = false;
     };
   }, [result.photoPath]);
+
+  // A picture that would not load gets one fresh link before it is left out.
+  const onPhotoError = () => {
+    if (photoRetried) {
+      setPhotoFailed(true);
+      return;
+    }
+    setPhotoRetried(true);
+    ergPhotoUrlAgain(result.photoPath).then(setPhoto);
+  };
 
   // This person's every go at the piece, newest first. The result compared is
   // the piece's OWN — time on a distance piece, metres on a timed one — not the
@@ -180,7 +192,7 @@ export default function ResultDetail({
       )}
 
       {/* the evidence */}
-      {result.photoPath && !photoFailed && (
+      {result.photoPath && !photoFailed && photo !== null && (
         <>
           <div className="mb-2 mt-4 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
             The monitor
@@ -192,7 +204,7 @@ export default function ResultDetail({
             <img
               src={photo}
               alt={`${result.athleteName}'s erg monitor`}
-              onError={() => setPhotoFailed(true)}
+              onError={onPhotoError}
               className="w-full rounded-2xl border border-border bg-surface-2"
             />
           ) : (

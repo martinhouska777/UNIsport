@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import ThemeProvider from "@/components/ThemeProvider";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { fetchLogsByCategory, type LogEntry } from "@/lib/varsity/logStore";
-import { logPhotoUrl } from "@/lib/varsity/ergPhotos";
+import { logPhotoUrl, logPhotoUrlAgain } from "@/lib/varsity/ergPhotos";
 import { ergNote, ergPiece, type ErgPiece } from "@/lib/varsity/ergLog";
 import { formatMetrics } from "@/lib/varsity/logParse";
 import { logCategoryLabel } from "@/lib/varsity/athleteProfile";
@@ -111,6 +111,17 @@ export default function WorkoutDetail({
   const photoPath = current.photoPath ?? null;
   const [photo, setPhoto] = useState<{ path: string; url: string | null } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  // A picture that would not load gets one fresh link before it is left out.
+  const [retriedPhoto, setRetriedPhoto] = useState<string | null>(null);
+  const photoFailed = () => {
+    if (!photoPath) return;
+    if (retriedPhoto === photoPath) {
+      setFailedPhoto(photoPath);
+      return;
+    }
+    setRetriedPhoto(photoPath);
+    logPhotoUrlAgain(photoPath).then((url) => setPhoto({ path: photoPath, url }));
+  };
   useEffect(() => {
     if (!photoPath) return;
     let active = true;
@@ -240,7 +251,7 @@ export default function WorkoutDetail({
                 <img
                   src={photoUrl}
                   alt={fromMonitor ? "Monitor" : "Session photo"}
-                  onError={() => setFailedPhoto(photoPath)}
+                  onError={photoFailed}
                   className="w-full rounded-2xl border border-border bg-surface-2"
                 />
               ) : (

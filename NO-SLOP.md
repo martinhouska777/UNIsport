@@ -201,8 +201,10 @@ own words, the date. Newest at the bottom of each part.
     published do everything there should be just empty", "there also should be note from coach".)
     The team's real past training stays in the app: the HUBC fall sheets (weeks 1 to 12) and their
     published lineup sheets are on the calendar, put back by `db/varsity_restore_fall_2026-12-05.sql`.
-    What the 2026-12-05 erase was for is the boards and results (8x500m, water results), not the
-    plan. Home names no block: no "HUBC FALL 2026" and no "Week 10 of 15" over the week. A flex day
+    What the 2026-12-05 erase was for is the 8x500m boards and the water results, not the plan.
+    The 5k erg test of 28 Sep is back as the team's board, all 27 results, a rower who has joined
+    since on their own account (`db/varsity_restore_5k_2026-12-05.sql`). (2026-12-05: "can you make
+    there the 5k we did do you still have the data it was end of september".) Home names no block: no "HUBC FALL 2026" and no "Week 10 of 15" over the week. A flex day
     the sheet colours green, yellow or red keeps that zone's colour. (2026-12-05: "put there the past
     real training and lineups there were in past weeks", "dont name the blocks though just when
     somebody click the calendar they will see it there".)
@@ -228,6 +230,11 @@ own words, the date. Newest at the bottom of each part.
     time trained and there it will be just time otherwise make it as it was".)
     Winter points counts at most one Weights session a day (a second one is "2nd today", 0), in
     the defaults and the HUBC event. (2026-12-05: "cap the wight to 1 a day".)
+    A workout's photo is there when someone opens it: a calendar or Workouts list fetches its photos
+    as it opens, a photo already seen comes from the phone without downloading again, and one that
+    fails is tried once more before it is left out, never a grey box that never fills.
+    (2026-12-05: "sometimes when i click ohter people the picture dont load or it takes long to load
+    them".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

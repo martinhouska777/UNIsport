@@ -31,6 +31,7 @@ import { logKindOf } from "@/lib/varsity/athleteHome";
 import { kindColor } from "@/lib/varsity/home";
 import { IconX } from "@/components/icons";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
+import { prefetchLogPhotos } from "@/lib/varsity/ergPhotos";
 import { logToWp } from "@/lib/varsity/winterPointsStore";
 import { loggedLine } from "@/lib/varsity/loggedLine";
 import { logCategoryMeta, type LogCategory } from "@/lib/varsity/coachPlan";
@@ -77,7 +78,11 @@ export default function TeammateWorkoutsWindow({
 
   useEffect(() => {
     let active = true;
-    fetchLogsInRange(athleteId, addDays(today, -7 * WEEKS_BACK), today).then((l) => active && setLogs(l));
+    fetchLogsInRange(athleteId, addDays(today, -7 * WEEKS_BACK), today).then((l) => {
+      if (!active) return;
+      setLogs(l);
+      void prefetchLogPhotos(l);
+    });
     return () => {
       active = false;
     };
