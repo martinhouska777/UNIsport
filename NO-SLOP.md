@@ -152,7 +152,8 @@ own words, the date. Newest at the bottom of each part.
     way the coach writes a session ("10k UT2", "50' UT1"), and stays in the field to change
     before Save. Erg and water pick UT2, UT1 or Hard under Type. (2026-12-05: "when i click
     erg i can put there ut 2 and the name i dont need to fill it will preset from what i
-    will write like 50 mins 10k erg ut 2".)
+    will write like 50 mins 10k erg ut 2".) The button and its sheet say "Add workout", not
+    "Add extra session". (2026-12-05: "instead of add extra session is just add workout".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
