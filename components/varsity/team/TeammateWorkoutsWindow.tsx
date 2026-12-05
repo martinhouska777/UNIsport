@@ -14,6 +14,9 @@
   nothing under it (No heart rate, Under 60 min). The day is scored with its
   week, as the standings do, because the weekly limits depend on the days
   before it. All colours are theme tokens or the kinds' data colours (rule 1).
+
+  A workout opens how it was logged, the calendar's own Workout detail (owner,
+  2026-12-05: "the particular workout ... it will show me how he logged it").
 */
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +26,7 @@ import { useMembership } from "@/components/varsity/useMembership";
 import { useWinterConfig } from "@/components/varsity/winter/useWinter";
 import { Tags } from "@/components/varsity/winter/WinterDayCard";
 import KindTag from "@/components/varsity/KindTag";
+import WorkoutDetail from "@/components/varsity/calendar/WorkoutDetail";
 import { IconX } from "@/components/icons";
 import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import { logToWp } from "@/lib/varsity/winterPointsStore";
@@ -44,6 +48,11 @@ import {
 
 const WEEKS_BACK = 8;
 
+const colorOfLog = (l: LogEntry) => {
+  const meta = logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
+  return markColor(meta.color) ?? meta.color;
+};
+
 export default function TeammateWorkoutsWindow({
   athleteId,
   name,
@@ -59,6 +68,7 @@ export default function TeammateWorkoutsWindow({
   const { config } = useWinterConfig(membership ? membership.teamId : undefined);
   const today = isoToday();
   const [logs, setLogs] = useState<LogEntry[] | null>(null);
+  const [openLog, setOpenLog] = useState<LogEntry | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -133,11 +143,16 @@ export default function TeammateWorkoutsWindow({
                   </div>
                   {dayLogs.map((l) => {
                     const meta = logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
-                    const color = markColor(meta.color) ?? meta.color;
+                    const color = colorOfLog(l);
                     const s = points.bySession.get(l.id);
                     const line = loggedLine(l);
                     return (
-                      <div key={l.id} className="relative flex items-center gap-3 py-2.5 pr-4 pl-5">
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setOpenLog(l)}
+                        className="relative flex w-full items-center gap-3 py-2.5 pr-4 pl-5 text-left active:bg-surface-2"
+                      >
                         <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -155,7 +170,7 @@ export default function TeammateWorkoutsWindow({
                             {fmtPoints(s.pts)}
                           </span>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -164,6 +179,15 @@ export default function TeammateWorkoutsWindow({
           </div>
         </div>
       </div>
+      {openLog && (
+        <WorkoutDetail
+          key={openLog.id}
+          log={openLog}
+          userId={athleteId}
+          colorOf={colorOfLog}
+          onClose={() => setOpenLog(null)}
+        />
+      )}
     </ThemeProvider>,
     document.body,
   );

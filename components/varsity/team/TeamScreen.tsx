@@ -121,12 +121,15 @@ function AthleteSheet({
   athleteId,
   view,
   onClose,
+  fallbackName,
 }: {
   athleteId: string;
   view: CardView;
   onClose: () => void;
+  /** Their name when the squad list hasn't arrived yet (opened from Winter points). */
+  fallbackName?: string;
 }) {
-  const a = rosterById[athleteId];
+  const a: Athlete | undefined = rosterById[athleteId];
   const { units } = useUnits();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [workoutsOpen, setWorkoutsOpen] = useState(false);
@@ -144,13 +147,15 @@ function AthleteSheet({
           <IconUser size={30} />
         </div>
         <div className="min-w-0 flex-1 pt-0.5">
-          <div className="text-lg font-semibold leading-tight text-text">{a?.name ?? "Unknown"}</div>
+          <div className="text-lg font-semibold leading-tight text-text">{a?.name ?? fallbackName ?? "Unknown"}</div>
           {classLine && <div className="mt-1 text-[11px] text-muted">{classLine}</div>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] text-text">
-              <span className="h-2 w-2 rounded-full" style={sideDot(a)} />
-              {sideLabel(a)}
-            </span>
+            {a && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] text-text">
+                <span className="h-2 w-2 rounded-full" style={sideDot(a)} />
+                {sideLabel(a)}
+              </span>
+            )}
             {p?.heightCm != null && (
               <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] text-text">
                 {p.heightCm} cm
@@ -199,7 +204,7 @@ function AthleteSheet({
         ) : (
           <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-3 text-[12px] text-muted">
             <IconEyeOff size={15} />
-            {(a?.name ?? "").split(" ")[0] || "They"} keeps their calendar private.
+            {(a?.name ?? fallbackName ?? "").split(" ")[0] || "They"} keeps their calendar private.
           </div>
         ))}
 
@@ -244,18 +249,72 @@ function AthleteSheet({
       {workoutsOpen && card && (
         <TeammateWorkoutsWindow
           athleteId={card.userId}
-          name={a?.name ?? "Athlete"}
+          name={a?.name ?? fallbackName ?? "Athlete"}
           onClose={() => setWorkoutsOpen(false)}
         />
       )}
       {calendarOpen && card && (
         <TeammateCalendarWindow
           athleteId={card.userId}
-          name={a?.name ?? "Athlete"}
+          name={a?.name ?? fallbackName ?? "Athlete"}
           onClose={() => setCalendarOpen(false)}
         />
       )}
     </Sheet>
+  );
+}
+
+/*
+  A TEAMMATE'S CARD FROM ANYWHERE ELSE (owner, 2026-12-05: "if I click a person
+  it will show me the profile", on the Winter points standings). The same card
+  the Team tab opens, reading the same records: your own profile, or their
+  card from varsity_team_cards.
+*/
+export function TeammateProfile({
+  userId: who,
+  name,
+  onClose,
+}: {
+  userId: string;
+  name: string;
+  onClose: () => void;
+}) {
+  useRoster();
+  const { userId } = useAppState();
+  const { membership } = useMembership();
+  const teamId = membership?.teamId ?? null;
+  const own = !!userId && who === userId;
+  const [view, setView] = useState<{ who: string; v: CardView } | null>(null);
+  useEffect(() => {
+    let active = true;
+    const done = (v: CardView) => active && setView({ who, v });
+    if (own) {
+      fetchAthleteProfile(who)
+        .then((b) => done({ kind: "card", own: true, userId: who, classYear: b.classYear, profile: b.profile }))
+        .catch(() => done({ kind: "none" }));
+    } else {
+      fetchTeamCards(teamId)
+        .then((c) => {
+          const card = c?.[who];
+          done(
+            card
+              ? { kind: "card", own: false, userId: card.userId, classYear: card.classYear, profile: card.profile }
+              : { kind: "none" },
+          );
+        })
+        .catch(() => done({ kind: "none" }));
+    }
+    return () => {
+      active = false;
+    };
+  }, [who, own, teamId]);
+  return (
+    <AthleteSheet
+      athleteId={who}
+      view={view && view.who === who ? view.v : { kind: "loading" }}
+      onClose={onClose}
+      fallbackName={name}
+    />
   );
 }
 

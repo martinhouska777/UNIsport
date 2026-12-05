@@ -169,6 +169,10 @@ own words, the date. Newest at the bottom of each part.
     beside the date, each workout's points on its right and why one scored nothing under it.
     (2026-12-05: "like a tab or workout liek it had now a ccliclable rectangle and that would
     show what he did by days", "where you will see the winter points clearly".)
+    On the Winter points standings a person opens that same card, from the Teams, People and
+    Classes lists, and a workout in its Workouts list opens how it was logged (the calendar's
+    workout screen). (2026-12-05: "when I click the team and the particular workout or person it
+    will show me how he logged it and if I click a person it will show me the profile".)
     Leaderboards has a dropdown at the top left, beside People and Groups: All workouts, or one
     of the Types a workout is logged as (Erg, Water, Weights, Core, Stretching, Run, Bike,
     Other), solid school colour once one is picked. (2026-12-05: "in leaderboards make it also like on top left filter and you can put

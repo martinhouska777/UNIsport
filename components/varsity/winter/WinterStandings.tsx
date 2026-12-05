@@ -3,7 +3,8 @@
 /*
   WINTER POINTS, THE STANDINGS — opened from the athlete's Profile (owner,
   2026-11-08, look A). Teams, People and Classes, week by week or the total.
-  A team or a class opens its people, a person opens their week day by day,
+  A team or a class opens its people, a person opens their card (Calendar, and
+  Workouts with the points day by day),
   and the i in the corner opens the points, the limits and the rules and prizes.
   Everything is counted from the sessions the team logged
   (lib/varsity/winterPoints.ts).
@@ -16,13 +17,14 @@ import { useState } from "react";
 import Link from "next/link";
 import Segmented from "@/components/ui/Segmented";
 import Sheet from "@/components/varsity/Sheet";
-import { Group, Row } from "@/components/settings/SettingsShell";
+import { Group } from "@/components/settings/SettingsShell";
 import { IconArrowLeft, IconChevronRight, IconInfo } from "@/components/icons";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import { useWinterConfig, useWinterStandings } from "@/components/varsity/winter/useWinter";
 import { joinWinterTeam } from "@/lib/varsity/winterPointsStore";
-import WinterDayCard, { Dot } from "@/components/varsity/winter/WinterDayCard";
+import { Dot } from "@/components/varsity/winter/WinterDayCard";
+import { TeammateProfile } from "@/components/varsity/team/TeamScreen";
 import {
   activityDetail,
   activityRules,
@@ -30,14 +32,12 @@ import {
   classCounted,
   classValue,
   eventPeople,
-  fmtNum,
   fmtPoints,
   limitDetail,
   limitKeys,
   limitSpec,
   nWeeks,
   personValue,
-  personWeek,
   teamOf,
   teamValue,
   wpRankColors,
@@ -367,54 +367,17 @@ export default function WinterStandings() {
       </Sheet>
     );
   } else if (top?.k === "person") {
-    const pid = top.id;
-    const back = open.length > 1 ? () => setOpen(open.slice(0, -1)) : null;
-    let body: React.ReactNode;
-    let total = 0;
-    if (!cur) body = <ListCard><Empty text="No points yet." /></ListCard>;
-    else if (wk === "T") {
-      total = personValue(sc, pid, "T", cur);
-      body = (
-        <Group>
-          {Array.from({ length: cur }, (_, i) => i + 1).map((w) => (
-            <Row key={w} label={`Week ${w}`} detail={fmtPoints(personWeek(sc, pid, w))} onClick={() => setWeek(w)} />
-          ))}
-        </Group>
-      );
-    } else {
-      const r = sc[pid]?.[wk];
-      total = r?.total ?? 0;
-      body = (
-        <div className="flex flex-col gap-3">
-          {r?.days.map((d) => <WinterDayCard key={d.date} day={d} />)}
-          {r && (r.mult > 1 || r.photo > 0) && (
-            <ListCard>
-              {r.mult > 1 && (
-                <div className="flex min-h-[48px] items-center px-4 text-[15px] text-text">
-                  <span className="flex-1">Full week</span>
-                  <span className="font-semibold">×{fmtNum(r.mult)}</span>
-                </div>
-              )}
-              {r.photo > 0 && (
-                <div className="flex min-h-[48px] items-center px-4 text-[15px] text-text">
-                  <span className="flex-1">Photo of the week</span>
-                  <span className="font-semibold">{fmtPoints(r.photo)}</span>
-                </div>
-              )}
-            </ListCard>
-          )}
-        </div>
-      );
-    }
+    // A person opens their card, the Team tab's own: Calendar, and Workouts
+    // with each day's and each workout's points (owner, 2026-12-05: "if I
+    // click a person it will show me the profile"). Closing it goes back to
+    // the team or class it was opened from.
     sheet = (
-      <Sheet title={nameOf(pid)} aside={cur ? <Total v={total} /> : null} onClose={close}>
-        {back && (
-          <button type="button" onClick={back} className="tap44 mb-3 flex items-center gap-1.5 text-[13px] font-medium text-text">
-            <IconArrowLeft size={16} /> Back
-          </button>
-        )}
-        {body}
-      </Sheet>
+      <TeammateProfile
+        key={top.id}
+        userId={top.id}
+        name={nameOf(top.id)}
+        onClose={open.length > 1 ? () => setOpen(open.slice(0, -1)) : close}
+      />
     );
   } else if (top?.k === "rules") {
     sheet = (
