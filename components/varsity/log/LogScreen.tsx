@@ -186,11 +186,11 @@ function SectionLabel({ children, hint }: { children: React.ReactNode; hint?: st
 }
 
 /* ─────────────────────────  editor (portal)  ───────────────────────── */
-type EditorState =
+export type EditorState =
   | { mode: "plan"; period: Period; dayKey: string; session: Session; existing?: LogEntry }
   | { mode: "extra"; existing?: LogEntry };
 
-function LogEditor({
+export function LogEditor({
   state,
   athleteId,
   logDate: openedOn,
@@ -601,11 +601,21 @@ function LogEditor({
     </>
   );
 
+  /* A PICTURE IS NEEDED TO SAVE, on every kind but Core and Stretching (owner,
+     2026-12-06: "make it so the picture is required in order to log the workoout
+     except core and stretching"): the monitor scanned or a picture added, or the
+     one already saved with the log. */
+  const needsPicture = !(category === "weights" && (sub === "core" || sub === "stretch"));
+  const hasPicture =
+    photoMode === "scan" ? !!(scanned.image ?? savedPhotoPath) : photoMode === "add" ? !!(photo ?? savedPhotoPath) : true;
   // What the name field shows and Save sends: the built name until typed over.
   const shownTitle = autoName ? autoTitle(category, minutes, metres, zone, sub) : title;
   // Where the zone is asked (a workout of your own, or a flex day's), it is needed.
   const asksZone = (state.mode === "extra" || isFlex) && hasZone(category);
-  const valid = (state.mode === "plan" || shownTitle.trim().length > 0) && (!asksZone || !!zone);
+  const valid =
+    (state.mode === "plan" || shownTitle.trim().length > 0) &&
+    (!asksZone || !!zone) &&
+    (!needsPicture || hasPicture);
 
   // Winter points: what this session counts as. `wpActs` is empty outside the event.
   const wpToday = isoToday();
@@ -910,7 +920,10 @@ function LogEditor({
                 className="mt-2 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
               >
                 <IconImage size={20} />
-                Add picture
+                <span>
+                  Add picture
+                  {needsPicture && <Req />}
+                </span>
               </button>
               {scanFilled && !scanning && !scanMsg && (
                 <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-success">
@@ -957,7 +970,10 @@ function LogEditor({
                 className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
               >
                 <IconImage size={20} />
-                Add picture
+                <span>
+                  Add picture
+                  {needsPicture && <Req />}
+                </span>
               </button>
               {shownPhoto && (
                 <div className="mt-2 grid grid-cols-4 gap-2">{photoTile(shownPhoto, removePhoto)}</div>

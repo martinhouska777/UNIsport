@@ -9,18 +9,27 @@
   ThemeProvider (same pattern as Sheet / the log editor). All colors are theme
   tokens; the per-category dot is a content color applied inline (rule-1
   exception).
+
+  YOUR OWN WORKOUT CAN BE CHANGED HERE (owner, 2026-12-06: "make so in the app
+  you can edit the workouts or delete them after you logged them when you click
+  on them in calendar or elsewhere"): the pencil at the top right opens the Log
+  tab's own editor on it, with Save changes and Delete. Someone else's has none.
 */
 import { useEffect, useState } from "react";
+import { useAppState } from "@/components/AppState";
+import { LogEditor, type EditorState } from "@/components/varsity/log/LogScreen";
+import { fetchPlan } from "@/lib/varsity/planStore";
+import { toISO, type Period } from "@/lib/varsity/coachPlan";
 import { createPortal } from "react-dom";
 import ThemeProvider from "@/components/ThemeProvider";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
-import { fetchLogsByCategory, type LogEntry } from "@/lib/varsity/logStore";
+import { fetchLogsByCategory, fetchLogsInRange, LOG_DAYS_BACK, type LogEntry } from "@/lib/varsity/logStore";
 import { logPhotoUrl, logPhotoUrlAgain } from "@/lib/varsity/ergPhotos";
 import { ergNote, ergPiece, type ErgPiece } from "@/lib/varsity/ergLog";
 import { formatMetrics } from "@/lib/varsity/logParse";
 import { logCategoryLabel } from "@/lib/varsity/athleteProfile";
 import { logFieldsFor } from "@/lib/varsity/coachPlan";
-import { IconArrowLeft, IconClock, IconChevronDown, IconChevronRight } from "@/components/icons";
+import { IconArrowLeft, IconClock, IconChevronDown, IconChevronRight, IconPencil } from "@/components/icons";
 import { markColor } from "@/lib/colorMarks";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -90,6 +99,7 @@ export default function WorkoutDetail({
   userId,
   colorOf,
   onClose,
+  onChanged,
 }: {
   log: LogEntry;
   userId: string | null;
@@ -97,8 +107,11 @@ export default function WorkoutDetail({
      list and this screen can never disagree (CalendarScreen → logColor). */
   colorOf: (l: LogEntry) => string;
   onClose: () => void;
+  /** A workout was changed or deleted here: the list under this screen reloads. */
+  onChanged?: () => void;
 }) {
   const vTheme = useVarsityTheme();
+  const { userId: me } = useAppState();
   // The session on screen. Tapping a Compare row swaps this without leaving.
   const [current, setCurrent] = useState<LogEntry>(log);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -132,11 +145,51 @@ export default function WorkoutDetail({
   }, [photoPath]);
   const photoUrl = photo && photo.path === photoPath ? photo.url : undefined; // undefined = still signing
 
+  // The editor on the workout on screen; yours only (`userId` is whose it is).
+  const mine = !!me && userId === me;
+  const [editing, setEditing] = useState<EditorState | null>(null);
+  const [opening, setOpening] = useState(false);
+  const todayIso = toISO(new Date());
+  const strip = new Date();
+  strip.setDate(strip.getDate() - (LOG_DAYS_BACK - 1));
+  // An older workout keeps its own day in reach of the editor's date.
+  const minDate = [toISO(strip), current.logDate].sort()[0];
+  const openEditor = async () => {
+    if (current.source === "plan" && current.dayKey) {
+      setOpening(true);
+      const plan = await fetchPlan();
+      setOpening(false);
+      // The coach's session it was logged against; a slot since taken out of
+      // the plan is stood in for by the log itself.
+      const session = plan.sessions[current.dayKey] ?? {
+        category: current.category ?? "other",
+        description: current.title,
+        time: "",
+      };
+      setEditing({
+        mode: "plan",
+        period: (current.period === "PM" ? "PM" : "AM") as Period,
+        dayKey: current.dayKey,
+        session,
+        existing: current,
+      });
+    } else setEditing({ mode: "extra", existing: current });
+  };
+  // Saved or deleted: show the workout as it is now, or leave when it is gone.
+  const afterEdit = async () => {
+    setEditing(null);
+    onChanged?.();
+    if (!me) return;
+    const fresh = (await fetchLogsInRange(me, minDate, todayIso)).find((l) => l.id === current.id);
+    if (fresh) setCurrent(fresh);
+    else onClose();
+  };
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !editing && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, editing]);
 
   const cat = current.category ?? "other";
   const color = colorOf(current);
@@ -191,6 +244,17 @@ export default function WorkoutDetail({
         <button type="button" onClick={onClose} className="flex items-center gap-1 text-[13px] text-muted">
           <IconArrowLeft size={18} /> Back
         </button>
+        {mine && (
+          <button
+            type="button"
+            onClick={openEditor}
+            disabled={opening}
+            aria-label="Edit workout"
+            className="tap44 press-icon ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-text disabled:opacity-60"
+          >
+            <IconPencil size={16} />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">
@@ -333,6 +397,17 @@ export default function WorkoutDetail({
   return createPortal(
     <ThemeProvider tokens={vTheme.dark} light={vTheme.light}>
       {overlay}
+      {editing && me && (
+        <LogEditor
+          state={editing}
+          athleteId={me}
+          logDate={current.logDate}
+          minDate={minDate}
+          maxDate={todayIso}
+          onClose={() => setEditing(null)}
+          onSaved={afterEdit}
+        />
+      )}
     </ThemeProvider>,
     document.body,
   );

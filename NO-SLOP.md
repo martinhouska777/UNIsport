@@ -245,6 +245,14 @@ own words, the date. Newest at the bottom of each part.
     fails is tried once more before it is left out, never a grey box that never fills.
     (2026-12-05: "sometimes when i click ohter people the picture dont load or it takes long to load
     them".)
+    Your own workout can be changed or deleted wherever it opens (the calendar, a Workouts list,
+    the standings): a pencil at the top right of its screen opens the Log tab's editor on it,
+    with Save changes and Delete; someone else's has no pencil. (2026-12-06: "make so in the app
+    you can edit the workouts or delete them after you logged them when you click on them in
+    calendar or elsewhere".)
+    A workout can't be saved without a picture, the monitor scanned or a picture added, except
+    Core and Stretching; Add picture carries the red star where it is needed. (2026-12-06: "make
+    it so the picture is required in order to log the workoout except core and stretching".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

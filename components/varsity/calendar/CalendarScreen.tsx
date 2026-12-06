@@ -378,6 +378,8 @@ export default function CalendarScreen({
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [picked, setPicked] = useState<{ iso: string; label: string } | null>(null);
   const [openLog, setOpenLog] = useState<LogEntry | null>(null); // full-screen detail
+  // Bumped when a workout is changed or deleted from its screen: the month reloads.
+  const [reloads, setReloads] = useState(0);
   const [statsFor, setStatsFor] = useState<string | null>(null); // legend → stats sheet
   // The coach's sessions, only so a logged one can borrow its colour. Loaded
   // once — the plan is shared and does not change while you scroll months.
@@ -435,7 +437,7 @@ export default function CalendarScreen({
     return () => {
       active = false;
     };
-  }, [userId, view, teammateId]);
+  }, [userId, view, teammateId, reloads]);
 
   const logsByDay = useMemo(() => {
     const map: Record<number, LogEntry[]> = {};
@@ -851,6 +853,7 @@ export default function CalendarScreen({
              workout on screen without leaving. */
           colorOf={(l) => logColor(l, l.dayKey ? planSessions[l.dayKey] : undefined)}
           onClose={() => setOpenLog(null)}
+          onChanged={() => setReloads((n) => n + 1)}
         />
       )}
     </div>

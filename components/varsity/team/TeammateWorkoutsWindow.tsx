@@ -75,6 +75,8 @@ export default function TeammateWorkoutsWindow({
   const today = isoToday();
   const [logs, setLogs] = useState<LogEntry[] | null>(null);
   const [openLog, setOpenLog] = useState<LogEntry | null>(null);
+  // Bumped when your own workout is changed or deleted from its screen.
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +88,7 @@ export default function TeammateWorkoutsWindow({
     return () => {
       active = false;
     };
-  }, [athleteId, today]);
+  }, [athleteId, today, reloads]);
 
   // Winter points: each session's score and each day's total, by id and date.
   const points = useMemo(() => {
@@ -196,6 +198,7 @@ export default function TeammateWorkoutsWindow({
           userId={athleteId}
           colorOf={colorOfLog}
           onClose={() => setOpenLog(null)}
+          onChanged={() => setReloads((n) => n + 1)}
         />
       )}
     </ThemeProvider>,
