@@ -188,6 +188,7 @@ export type DaySession = {
   type?: string; // category · intensity, e.g. "Water · UT2" — shown in the day detail
   kind: SessionKind;
   note?: string; // coach note for this session
+  info?: string; // the coach's options, behind the i (coachPlan Session.info)
   dayKey: string; // the plan slot (coachPlan → sessionKey) this session lives in
   status: SessionStatus;
   log?: LoggedSummary;
@@ -220,6 +221,7 @@ export type TodaySession = {
   title: string;
   detail: string;
   coachNote?: CoachNote;
+  info?: string; // the coach's options, behind the i (coachPlan Session.info)
 };
 
 /*

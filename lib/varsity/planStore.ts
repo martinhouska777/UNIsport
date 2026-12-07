@@ -72,6 +72,7 @@ type SessionRow = {
   time: string | null;
   location?: string | null; // absent on a table that predates the column
   note: string | null;
+  info?: string | null; // absent on a table that predates the column
   team_workout: boolean | null;
   board: string | null;
 };
@@ -108,6 +109,7 @@ function rowToSession(r: SessionRow): Session {
     time: r.time ?? "",
     location: r.location || undefined,
     note: r.note ?? undefined,
+    info: r.info || undefined,
     teamWorkout: r.team_workout ?? false,
     board: r.board === "ranked" ? "ranked" : "average",
   };
@@ -120,6 +122,8 @@ function sessionToRow(dayKey: string, s: Session) {
     description: s.description ?? "",
     time: s.time ?? "",
     note: s.note ?? null,
+    // Sent back as it was read, so the coach saving the plan keeps it.
+    info: s.info ?? null,
     team_workout: s.teamWorkout ?? false,
     board: (s.board ?? "average") satisfies BoardKind,
     updated_at: new Date().toISOString(),

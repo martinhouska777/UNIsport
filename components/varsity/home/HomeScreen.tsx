@@ -18,6 +18,7 @@ import { fetchTodayLineups } from "@/lib/varsity/lineupStore";
 import { fetchSeatIdentity, type SeatIdentity } from "@/lib/varsity/athleteProfile";
 import LineupBoatCard, { isMyBoat } from "@/components/varsity/LineupBoatCard";
 import KindTag from "@/components/varsity/KindTag";
+import SessionInfo from "@/components/varsity/SessionInfo";
 import UploadVideoSheet from "@/components/varsity/UploadVideoSheet";
 import StillOutCard from "@/components/varsity/home/StillOutCard";
 import { driveConfigured, driveFolderLink } from "@/lib/varsity/drive";
@@ -480,7 +481,10 @@ function DayDetail({ d, onClose }: { d: WeekDay; onClose: () => void }) {
                   </span>
                   {s.type && <span className="text-[11px] text-muted">{s.type}</span>}
                 </div>
-                <div className="mt-1 text-[13px] font-medium text-text">{s.label}</div>
+                <div className="mt-1 flex items-center gap-1 text-[13px] font-medium text-text">
+                  <span className="min-w-0">{s.label}</span>
+                  {s.info && <SessionInfo title={s.label} info={s.info} size={16} className="-my-2" />}
+                </div>
                 {s.note && (
                   <div className="mt-1.5 flex gap-2 rounded-lg border border-accent-line bg-accent-tint px-2.5 py-1.5">
                     <span className="mt-0.5 flex-shrink-0 text-accent">
@@ -704,7 +708,11 @@ function SessionCard({
           </div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-medium text-text">{s.title}</div>
+              <div className="flex items-center gap-1 text-[13px] font-medium text-text">
+                <span className="min-w-0">{s.title}</span>
+                {/* The coach's options for this session, the Winter points i. */}
+                {s.info && <SessionInfo title={s.title} info={s.info} size={16} className="-my-2" />}
+              </div>
               {/* What you logged, on its own line instead of in a bar across
                   the foot of the card. */}
               {s.status === "done" && (

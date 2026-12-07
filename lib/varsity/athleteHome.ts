@@ -311,6 +311,7 @@ export function daySessionToCard(s: DaySession, iso: string): TodaySession {
     title: s.label,
     detail: s.type ?? "",
     coachNote: s.note ? { coach: "COACH", text: s.note } : undefined,
+    info: s.info,
   };
 }
 
@@ -406,6 +407,7 @@ export function buildAthleteHome(
               type: sessionLabel(s),
               kind: kindOf(s),
               note: s.note || undefined,
+              info: s.info || undefined,
               dayKey,
               ...statusOf(dayKey, iso, todayIso, logsByKey, s.category),
             },
@@ -440,6 +442,7 @@ export function buildAthleteHome(
             title: desc || label,
             detail: "",
             coachNote: s.note ? { coach: "COACH", text: s.note } : undefined,
+            info: s.info || undefined,
           },
         ];
       })

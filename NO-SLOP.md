@@ -253,6 +253,13 @@ own words, the date. Newest at the bottom of each part.
     A workout can't be saved without a picture, the monitor scanned or a picture added, except
     Core and Stretching; Add picture carries the red star where it is needed. (2026-12-06: "make
     it so the picture is required in order to log the workoout except core and stretching".)
+    A session the coach gave options for carries the Winter points i beside its name, on Home, in
+    the day detail and in the Log editor, and it opens his options in his words, one per row: the
+    winter sheet's Threshold (orange) and Threshold w/shifts (red) days open his threshold lists
+    (`components/varsity/SessionInfo.tsx`, the plan's `info`, weeks 13 to 18 in
+    `db/varsity_winter_break_2026-12-06.sql`, applied). (2026-12-06: "can you put there like an i
+    sign same as in winter points for both trashold and the red one and there you will show the
+    workouts that he wrote there".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

@@ -94,6 +94,7 @@ import {
 import { markColor } from "@/lib/colorMarks";
 import { teamZoneColor } from "@/lib/varsity/teamColors";
 import KindTag from "@/components/varsity/KindTag";
+import SessionInfo from "@/components/varsity/SessionInfo";
 import DetailRow, { detailRowInput } from "@/components/ui/DetailRow";
 import { Toggle } from "@/components/onboarding/controls";
 import { useMembership } from "@/components/varsity/useMembership";
@@ -826,8 +827,16 @@ export function LogEditor({
                   {state.period}
                 </span>
                 <KindTag label={sessionLabel(state.session)} color={kindMark(sessionColor(state.session))} />
-                <div className="mt-2 text-[15px] font-semibold leading-snug text-text">
-                  {state.session.description.trim() || sessionLabel(state.session)}
+                <div className="mt-2 flex items-center gap-1 text-[15px] font-semibold leading-snug text-text">
+                  <span className="min-w-0">{state.session.description.trim() || sessionLabel(state.session)}</span>
+                  {state.session.info && (
+                    <SessionInfo
+                      title={state.session.description.trim() || sessionLabel(state.session)}
+                      info={state.session.info}
+                      size={18}
+                      className="-my-2"
+                    />
+                  )}
                 </div>
                 <div className="mt-1 flex items-center gap-1 text-[12px] text-muted">
                   <IconClock size={12} /> {state.session.time}

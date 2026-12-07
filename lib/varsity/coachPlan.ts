@@ -310,6 +310,10 @@ export type Session = {
      and only the habit of filling it in has gone. */
   location?: string;
   note?: string;
+  /* The coach's options for this session, opened with the i on its card: one
+     option per paragraph (the threshold menus on the HUBC winter sheet,
+     db/varsity_winter_break_2026-12-06.sql). */
+  info?: string;
   teamWorkout?: boolean; // results shared to a squad board
   board?: BoardKind; // which kind of board (only read when teamWorkout)
 };
