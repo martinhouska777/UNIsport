@@ -20,6 +20,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Sheet from "@/components/varsity/Sheet";
+import PhotoExpand from "@/components/varsity/PhotoExpand";
 import TeamWorkouts from "@/components/varsity/team/TeamWorkouts";
 import TeamWeekStats, { useTeamWeek } from "@/components/varsity/team/TeamWeekStats";
 import TeammateCalendarWindow from "@/components/varsity/team/TeammateCalendarWindow";
@@ -35,7 +36,7 @@ import {
   type AthleteProfileBundle,
   type StatusTone,
 } from "@/lib/varsity/athleteProfile";
-import { fetchTeamCards, fetchTeammatePhoto, type TeamCard } from "@/lib/varsity/teamCards";
+import { cachedTeammatePhoto, fetchTeamCards, fetchTeammatePhoto, type TeamCard } from "@/lib/varsity/teamCards";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import {
@@ -165,19 +166,28 @@ function AthleteSheet({
   }, [photoUser]);
   const photo = card ? (card.photo !== undefined ? card.photo : fetched?.who === card.userId ? fetched.photo : null) : null;
   const shownName = a?.name ?? fallbackName ?? "Unknown";
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   return (
     <Sheet title="Athlete" onClose={onClose}>
       <div className="flex items-start gap-3.5">
         {/* The same rule as the roster row: a person, not a monogram. */}
-        <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary-line bg-gradient-to-br from-primary/15 to-primary/5 text-primary">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a user upload, sized here
+        {photo ? (
+          <button
+            type="button"
+            onClick={() => setPhotoOpen(true)}
+            aria-label={`${shownName}, photo`}
+            className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary-line bg-gradient-to-br from-primary/15 to-primary/5 text-primary"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- a user upload, sized here */}
             <img src={photo} alt={shownName} className="h-full w-full object-cover" />
-          ) : (
+          </button>
+        ) : (
+          <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary-line bg-gradient-to-br from-primary/15 to-primary/5 text-primary">
             <IconUser size={30} />
-          )}
-        </div>
+          </div>
+        )}
+        {photo && photoOpen && <PhotoExpand src={photo} alt={shownName} onClose={() => setPhotoOpen(false)} />}
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="text-lg font-semibold leading-tight text-text">{shownName}</div>
           {classLine && <div className="mt-1 text-[11px] text-muted">{classLine}</div>}
@@ -377,6 +387,23 @@ export function TeammateProfile({
   given, which is the coach's version: it goes to that rower's full training
   screen instead. Same row either way; only where it leads changes.
 */
+/* A ROW'S PICTURE: the person's photo, read once a session and shared with
+   their card; the glyph while it loads and for somebody with no photo. */
+function RowPhoto({ userId, photo }: { userId: string; photo?: string | null }) {
+  const [read, setRead] = useState<string | null | undefined>(() => cachedTeammatePhoto(userId));
+  useEffect(() => {
+    if (photo !== undefined) return;
+    let active = true;
+    fetchTeammatePhoto(userId).then((p) => active && setRead(p));
+    return () => {
+      active = false;
+    };
+  }, [userId, photo]);
+  const shown = photo !== undefined ? photo : read;
+  // eslint-disable-next-line @next/next/no-img-element -- a data URL from the profile
+  return shown ? <img src={shown} alt="" className="h-full w-full object-cover" /> : <IconUser size={18} />;
+}
+
 /* data-tour: the Coach Console tour lights the first row to explain that
    opening a rower shows what they have actually trained. Harmless in the
    athletes' own Team tab, where no tour looks for it. */
@@ -386,8 +413,11 @@ function RosterRow({
   href,
   tour,
   action,
+  photo,
 }: {
   a: Athlete;
+  /** Your own photo, already read with your profile; anyone else's is read by the row. */
+  photo?: string | null;
   onOpen: () => void;
   href?: string;
   tour?: string;
@@ -411,7 +441,7 @@ function RosterRow({
           <button type="button" onClick={onOpen} data-tour={tour} aria-label={a.name} className="absolute inset-0 rounded-xl active:bg-surface-2" />
         )}
         <span className="pointer-events-none relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-tint text-primary">
-          <IconUser size={18} />
+          <RowPhoto userId={a.id} photo={photo} />
         </span>
         <span className="pointer-events-none relative min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-text">{a.name}</span>
@@ -441,17 +471,16 @@ function RosterRow({
       {/*
         A PERSON, NOT TWO LETTERS. The owner does not want initials on a roster:
         a person is their photo, and somebody we have no photo of is a
-        person-shaped glyph rather than a monogram. Nobody on the squad has one
-        yet — these are demo profiles and real accounts are not linked to roster
-        seats — so today this is always the glyph, and it is where the photo goes
-        the day they are.
+        person-shaped glyph rather than a monogram. The photo is the one they set
+        in the athlete setup or Settings (owner, 2026-12-06: "when i click team
+        now instead of the head and shoulder icon i will see the profile picture").
 
         (The status dot that used to sit in the top-right corner of the row went
         with it, also the owner's call. The status itself is still on the
         athlete's own screen, said in words.)
       */}
       <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-tint text-primary">
-        <IconUser size={18} />
+        <RowPhoto userId={a.id} photo={photo} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium text-text">{a.name}</span>
@@ -716,6 +745,7 @@ export default function TeamScreen({
                 onOpen={() => setOpen(a.id)}
                 href={athleteHref?.(a) ?? undefined}
                 action={rowAction?.(a, a.id === tourRowId)}
+                photo={me && a.id === userId ? me.photo ?? null : undefined}
               />
             ))}
             {/* Coxswains, under their own heading — only when there are any to show. */}
@@ -731,6 +761,7 @@ export default function TeamScreen({
                 onOpen={() => setOpen(a.id)}
                 href={athleteHref?.(a) ?? undefined}
                 action={rowAction?.(a, false)}
+                photo={me && a.id === userId ? me.photo ?? null : undefined}
               />
             ))}
             {shownCount === 0 && (

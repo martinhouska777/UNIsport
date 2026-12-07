@@ -75,14 +75,27 @@ export async function fetchTeamCards(teamId: string | null): Promise<Record<stri
   roster read would be megabytes. Remembered for the session once seen.
 */
 const photoCache = new Map<string, string | null>();
+const photoLoads = new Map<string, Promise<string | null>>();
+/** A photo already seen this session, without asking again (undefined = not read yet). */
+export function cachedTeammatePhoto(userId: string): string | null | undefined {
+  return photoCache.get(userId);
+}
 export async function fetchTeammatePhoto(userId: string): Promise<string | null> {
   if (photoCache.has(userId)) return photoCache.get(userId) ?? null;
   if (!hasSupabaseEnv()) return null;
-  const { data, error } = await createClient().rpc("varsity_teammate_photo", { p_user: userId });
-  if (error) return null; // not cached, so the next open tries again
-  const photo = typeof data === "string" && data ? data : null;
-  photoCache.set(userId, photo);
-  return photo;
+  // The Team list asks for every row at once: one read per person, shared.
+  const loading = photoLoads.get(userId);
+  if (loading) return loading;
+  const load = (async () => {
+    const { data, error } = await createClient().rpc("varsity_teammate_photo", { p_user: userId });
+    photoLoads.delete(userId);
+    if (error) return null; // not cached, so the next open tries again
+    const photo = typeof data === "string" && data ? data : null;
+    photoCache.set(userId, photo);
+    return photo;
+  })();
+  photoLoads.set(userId, load);
+  return load;
 }
 
 const initialsOf = (name: string) => {

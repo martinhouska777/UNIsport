@@ -268,6 +268,12 @@ own words, the date. Newest at the bottom of each part.
     tapping the photo on your Profile. Teammates see both on your card. (2026-12-06: "make it so
     a person can set up profile picture and short bio", "make it so its just in settings for
     those who have the account", "when they sign in for the first time make it optional".)
+    The photo is the person's picture everywhere they are listed, never the head-and-shoulders
+    glyph while a photo exists: every row on the Team list (and the coach's) carries it. A tap on
+    a profile photo (a teammate's card, your own Profile) opens it full screen, like Instagram;
+    it never changes it. (2026-12-06: "when i click team now instead of the head and shoulder
+    icon i will see the profile picture", "i dont see it there now", "make the profile picture
+    clickable so it expands".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

@@ -22,6 +22,7 @@
   Editable data persists via lib/varsity/athleteProfile (profiles.data.varsity).
   All colors are theme tokens. Editor sheets use the shared <Sheet> (portalled).
 */
+import PhotoExpand from "@/components/varsity/PhotoExpand";
 import { useEffect, useMemo, useState } from "react";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
@@ -672,6 +673,7 @@ export default function ProfileScreen() {
   const [name, setName] = useState("");
   const [classYear, setClassYear] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [bio, setBio] = useState("");
   const [profile, setProfile] = useState<VarsityAthleteProfile | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -991,14 +993,25 @@ export default function ProfileScreen() {
           "make it so its just in settings"). */}
       <div className="mx-3.5 mt-3.5 rounded-2xl border border-border bg-surface px-3.5 py-3.5">
       <div className="flex items-center gap-3">
-        <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint text-primary">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
+        {/* A tap opens the photo full screen; it never changes it (that is Settings). */}
+        {photo ? (
+          <button
+            type="button"
+            onClick={() => setPhotoOpen(true)}
+            aria-label={name ? `${name}, photo` : "Profile photo"}
+            className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint text-primary"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photo} alt={name || "Profile photo"} className="h-full w-full object-cover" />
-          ) : (
+          </button>
+        ) : (
+          <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint text-primary">
             <span className="text-lg font-semibold">{initialsOf(name)}</span>
-          )}
-        </div>
+          </div>
+        )}
+        {photo && photoOpen && (
+          <PhotoExpand src={photo} alt={name || "Profile photo"} onClose={() => setPhotoOpen(false)} />
+        )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-semibold leading-tight text-text">
             {name || "Your name"}
