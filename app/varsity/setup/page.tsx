@@ -9,7 +9,10 @@
   that means anything to someone whose training is written by their coach.
 
   So this asks two kinds of question and nothing else:
-    • WHO YOU ARE — name, class year, sex. What the varsity profile displays.
+    • WHO YOU ARE — photo, name, bio, class year, sex. What the varsity profile
+      displays. Photo and bio are optional (owner, 2026-12-06: "when they sign
+      in for the first time make it optional"); Continue never waits for them,
+      and both are changed later in Settings, Edit profile.
     • HOW YOU ROW — rower or coxswain, which side, height and weight. What the
       coach's lineup builder needs and currently has to guess: its roster
       splits the squad half port, half starboard because nobody was ever asked.
@@ -30,7 +33,7 @@
   that describes the control under it is the app's own rule. "Optional" is
   written where it applies — inside the two boxes it applies to.
 */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/components/AppState";
 import ThemeProvider from "@/components/ThemeProvider";
@@ -41,7 +44,9 @@ import { classYears, sexOptions } from "@/lib/onboarding";
 import { VARSITY_HOME } from "@/lib/varsity/theme";
 import { useVarsityTheme } from "@/components/varsity/useVarsityTheme";
 import { PENDING_INVITE_KEY } from "@/lib/varsity/invites";
-import { boatRoleOptions, sideOptions, type BoatRole } from "@/lib/varsity/athleteProfile";
+import { BIO_MAX, boatRoleOptions, sideOptions, type BoatRole } from "@/lib/varsity/athleteProfile";
+import { fileToDataUrl } from "@/lib/image";
+import InitialsAvatar from "@/components/ui/InitialsAvatar";
 import { weightOptions, weightToKg, type WeightUnit } from "@/lib/varsity/units";
 import type { Side } from "@/lib/varsity/coachLineup";
 import { saveFailureDetail, type SaveFailure } from "@/lib/saveFailure";
@@ -76,6 +81,9 @@ export default function VarsitySetupPage() {
   const [name, setName] = useState("");
   const [classYear, setClassYear] = useState("");
   const [sex, setSex] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [bio, setBio] = useState("");
+  const photoInput = useRef<HTMLInputElement | null>(null);
   // Nothing is pre-picked: port and starboard are the only two answers now, and
   // guessing one FOR somebody would seat them on the wrong side of the boat.
   const [boatRole, setBoatRole] = useState<BoatRole>("Rower");
@@ -119,6 +127,8 @@ export default function VarsitySetupPage() {
       name: name.trim(),
       classYear,
       sex,
+      photo,
+      bio: bio.trim(),
       varsity: {
         boatRole,
         // A coxswain has no side, and neither has a rower who skipped the
@@ -169,8 +179,71 @@ export default function VarsitySetupPage() {
               Who you are
             </div>
             <div className="rounded-2xl border border-border bg-surface p-3.5">
+              {/* The photo, as Settings, Edit profile has it. */}
+              <div className="mb-4 flex items-center gap-3.5">
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      setPhoto(await fileToDataUrl(file, 640, 0.8));
+                    } catch {
+                      // An image the browser can't decode leaves it as it was.
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => photoInput.current?.click()}
+                  aria-label={photo ? "Change photo" : "Add a photo"}
+                  className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-full"
+                >
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- a user upload, sized here
+                    <img src={photo} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <InitialsAvatar name={name} size={64} />
+                  )}
+                </button>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => photoInput.current?.click()}
+                    className="text-[14px] font-semibold text-primary"
+                  >
+                    {photo ? "Change photo" : "Add a photo"}
+                  </button>
+                  {photo && (
+                    <button
+                      type="button"
+                      onClick={() => setPhoto(null)}
+                      className="text-[14px] font-medium text-text"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <FieldLabel>Your name</FieldLabel>
               <TextField value={name} onChange={setName} ariaLabel="Your name" />
+
+              <div className="mt-4">
+                <FieldLabel>Bio</FieldLabel>
+                <textarea
+                  value={bio}
+                  maxLength={BIO_MAX}
+                  rows={3}
+                  onChange={(e) => setBio(e.target.value)}
+                  aria-label="Bio"
+                  className="w-full resize-none rounded-[10px] border border-border bg-surface px-3.5 py-3 text-base text-text focus:border-primary focus:outline-none"
+                />
+              </div>
 
               <div className="mt-4">
                 <FieldLabel>Class year</FieldLabel>

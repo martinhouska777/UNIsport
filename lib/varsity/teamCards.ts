@@ -26,6 +26,8 @@ export type TeamCard = {
   userId: string;
   name: string;
   classYear: string;
+  /** Their short bio, empty when they wrote none. */
+  bio: string;
   profile: VarsityAthleteProfile;
 };
 
@@ -34,7 +36,7 @@ type CardRow = {
   name: string | null;
   class_year: string | null;
   roster_id: string | null;
-  card: Partial<VarsityAthleteProfile> | null;
+  card: (Partial<VarsityAthleteProfile> & { bio?: string }) | null;
 };
 
 /**
@@ -57,6 +59,7 @@ export async function fetchTeamCards(teamId: string | null): Promise<Record<stri
       userId: r.user_id,
       name: (r.name ?? "").trim(),
       classYear,
+      bio: (r.card?.bio ?? "").trim(),
       profile: withDefaults(r.card ?? undefined, classYear),
     };
   };
@@ -64,6 +67,22 @@ export async function fetchTeamCards(teamId: string | null): Promise<Record<stri
   const out: Record<string, TeamCard> = {};
   for (const r of rows) out[r.user_id] = toCard(r);
   return out;
+}
+
+/*
+  ONE TEAMMATE'S PHOTO, read when their card opens (db/varsity_bio_photo_2026-12-06.sql).
+  Not part of the cards: they load with the roster, and every photo on every
+  roster read would be megabytes. Remembered for the session once seen.
+*/
+const photoCache = new Map<string, string | null>();
+export async function fetchTeammatePhoto(userId: string): Promise<string | null> {
+  if (photoCache.has(userId)) return photoCache.get(userId) ?? null;
+  if (!hasSupabaseEnv()) return null;
+  const { data, error } = await createClient().rpc("varsity_teammate_photo", { p_user: userId });
+  if (error) return null; // not cached, so the next open tries again
+  const photo = typeof data === "string" && data ? data : null;
+  photoCache.set(userId, photo);
+  return photo;
 }
 
 const initialsOf = (name: string) => {

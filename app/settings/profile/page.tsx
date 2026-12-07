@@ -1,8 +1,10 @@
 "use client";
 
 /*
-  SETTINGS → EDIT PROFILE (Varsity Mode). Who you are: photo, name, class year
-  and sex, the answers the athlete setup asked first. Owner, 2026-12-04: "in
+  SETTINGS → EDIT PROFILE (Varsity Mode). Who you are: photo, name, bio, class
+  year and sex, the answers the athlete setup asked first. The bio came on
+  2026-12-06 (owner: "can you make it so a person can set up profile picture and
+  short bio i think it would be fun"); teammates read it on your card. Owner, 2026-12-04: "in
   setting make it so i can change my name etc i dont see it there in varsity
   mode", the same day Replay athlete setup came out as a testing tool.
 
@@ -20,7 +22,12 @@ import { SkeletonLines } from "@/components/ui/Skeleton";
 import InitialsAvatar from "@/components/ui/InitialsAvatar";
 import { classYears, sexOptions } from "@/lib/onboarding";
 import { fileToDataUrl } from "@/lib/image";
-import { fetchProfileBasics, patchProfileBasics, type ProfileBasics } from "@/lib/varsity/athleteProfile";
+import {
+  BIO_MAX,
+  fetchProfileBasics,
+  patchProfileBasics,
+  type ProfileBasics,
+} from "@/lib/varsity/athleteProfile";
 
 const card = "rounded-2xl border border-border bg-surface p-4 shadow-card";
 
@@ -41,6 +48,7 @@ export default function EditProfilePage() {
   const [saveState, setSaveState] = useState<ProfileSaveState>("idle");
   // What's being typed; null = not touched, so the saved name shows.
   const [name, setName] = useState<string | null>(null);
+  const [bio, setBio] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -136,6 +144,23 @@ export default function EditProfilePage() {
                   setName(null);
                 }}
                 ariaLabel="Your name"
+              />
+            </Group>
+
+            <Group title="Bio">
+              <textarea
+                value={bio ?? basics.bio}
+                maxLength={BIO_MAX}
+                rows={3}
+                onChange={(e) => setBio(e.target.value)}
+                onBlur={() => {
+                  if (bio === null) return;
+                  const typed = bio.trim();
+                  if (typed !== basics.bio.trim()) save({ bio: typed });
+                  setBio(null);
+                }}
+                aria-label="Bio"
+                className="w-full resize-none rounded-[10px] border border-border bg-surface px-3.5 py-3 text-base text-text focus:border-primary focus:outline-none"
               />
             </Group>
 

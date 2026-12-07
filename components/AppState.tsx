@@ -89,6 +89,9 @@ type AppState = {
     name: string;
     classYear: string;
     sex: string;
+    /** Optional at first sign-in; left out, whatever the profile had stays. */
+    photo?: string | null;
+    bio?: string;
     varsity?: Partial<VarsityAthleteProfile>;
     units?: Partial<Units>;
   }) => Promise<SaveFailure | null>; // null = saved; otherwise why it was not
@@ -378,11 +381,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     name: string;
     classYear: string;
     sex: string;
+    photo?: string | null;
+    bio?: string;
     varsity?: Partial<VarsityAthleteProfile>;
     units?: Partial<Units>;
   }): Promise<SaveFailure | null> => {
     if (supabase && session) {
-      const { name, classYear, sex, varsity, units } = basics;
+      const { name, classYear, sex, photo, bio, varsity, units } = basics;
       const { data: row, error: readError, status: readStatus } = await supabase
         .from("profiles")
         .select("data")
@@ -401,6 +406,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           name,
           classYear,
           sex,
+          // The photo and bio only when given (both optional, owner 2026-12-06),
+          // so someone re-running setup keeps the ones they already have.
+          ...(photo ? { photo } : {}),
+          ...(bio ? { bio } : {}),
           // Both are sub-keys, so they merge onto whatever is already there
           // rather than replacing it — someone re-running setup keeps their PRs.
           varsity: { ...((current.varsity as object) ?? {}), ...(varsity ?? {}) },

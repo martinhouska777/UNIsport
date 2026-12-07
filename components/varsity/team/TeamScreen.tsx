@@ -35,7 +35,7 @@ import {
   type AthleteProfileBundle,
   type StatusTone,
 } from "@/lib/varsity/athleteProfile";
-import { fetchTeamCards, type TeamCard } from "@/lib/varsity/teamCards";
+import { fetchTeamCards, fetchTeammatePhoto, type TeamCard } from "@/lib/varsity/teamCards";
 import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import {
@@ -115,7 +115,16 @@ function SideMark({ a }: { a: Athlete }) {
 type CardView =
   | { kind: "loading" }
   | { kind: "none" }
-  | { kind: "card"; own: boolean; userId: string; classYear: string; profile: AthleteProfileBundle["profile"] };
+  | {
+      kind: "card";
+      own: boolean;
+      userId: string;
+      classYear: string;
+      bio: string;
+      /** Your own photo, already read with your profile; a teammate's is read when the card opens. */
+      photo?: string | null;
+      profile: AthleteProfileBundle["profile"];
+    };
 
 function AthleteSheet({
   athleteId,
@@ -138,16 +147,39 @@ function AthleteSheet({
   const classLine = card ? [card.classYear, p!.teamYear].filter(Boolean).join(", ") : "";
   const status = p ? statusOptions.find((s) => s.title === p.status) : undefined;
   const bests = p ? prPieces.filter((piece) => (p.prs[piece] ?? "").trim()) : [];
+  /*
+    THEIR PHOTO AND BIO (owner, 2026-12-06: "can you make it so a person can set
+    up profile picture and short bio i think it would be fun"). The photo is read
+    on its own when the card opens (fetchTeammatePhoto), the person glyph until
+    it arrives or when they have none.
+  */
+  const [fetched, setFetched] = useState<{ who: string; photo: string | null } | null>(null);
+  const photoUser = card && card.photo === undefined ? card.userId : null;
+  useEffect(() => {
+    if (!photoUser) return;
+    let active = true;
+    fetchTeammatePhoto(photoUser).then((photo) => active && setFetched({ who: photoUser, photo }));
+    return () => {
+      active = false;
+    };
+  }, [photoUser]);
+  const photo = card ? (card.photo !== undefined ? card.photo : fetched?.who === card.userId ? fetched.photo : null) : null;
+  const shownName = a?.name ?? fallbackName ?? "Unknown";
 
   return (
     <Sheet title="Athlete" onClose={onClose}>
       <div className="flex items-start gap-3.5">
         {/* The same rule as the roster row: a person, not a monogram. */}
         <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary-line bg-gradient-to-br from-primary/15 to-primary/5 text-primary">
-          <IconUser size={30} />
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a user upload, sized here
+            <img src={photo} alt={shownName} className="h-full w-full object-cover" />
+          ) : (
+            <IconUser size={30} />
+          )}
         </div>
         <div className="min-w-0 flex-1 pt-0.5">
-          <div className="text-lg font-semibold leading-tight text-text">{a?.name ?? fallbackName ?? "Unknown"}</div>
+          <div className="text-lg font-semibold leading-tight text-text">{shownName}</div>
           {classLine && <div className="mt-1 text-[11px] text-muted">{classLine}</div>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {a && (
@@ -179,6 +211,10 @@ function AthleteSheet({
           </span>
         )}
       </div>
+
+      {card?.bio && (
+        <p className="mt-3 whitespace-pre-line break-words text-[13px] leading-snug text-text">{card.bio}</p>
+      )}
 
       {view.kind === "loading" && <div className="skeleton mt-4 h-12 w-full rounded-xl" aria-busy="true" />}
 
@@ -290,7 +326,17 @@ export function TeammateProfile({
     const done = (v: CardView) => active && setView({ who, v });
     if (own) {
       fetchAthleteProfile(who)
-        .then((b) => done({ kind: "card", own: true, userId: who, classYear: b.classYear, profile: b.profile }))
+        .then((b) =>
+          done({
+            kind: "card",
+            own: true,
+            userId: who,
+            classYear: b.classYear,
+            bio: b.bio,
+            photo: b.photo,
+            profile: b.profile,
+          }),
+        )
         .catch(() => done({ kind: "none" }));
     } else {
       fetchTeamCards(teamId)
@@ -298,7 +344,14 @@ export function TeammateProfile({
           const card = c?.[who];
           done(
             card
-              ? { kind: "card", own: false, userId: card.userId, classYear: card.classYear, profile: card.profile }
+              ? {
+                  kind: "card",
+                  own: false,
+                  userId: card.userId,
+                  classYear: card.classYear,
+                  bio: card.bio,
+                  profile: card.profile,
+                }
               : { kind: "none" },
           );
         })
@@ -514,12 +567,27 @@ export default function TeamScreen({
   const myRosterId = me ? userId : null;
   const viewFor = (athleteId: string): CardView => {
     if (userId && myRosterId === athleteId && me) {
-      return { kind: "card", own: true, userId, classYear: me.classYear, profile: me.profile };
+      return {
+        kind: "card",
+        own: true,
+        userId,
+        classYear: me.classYear,
+        bio: me.bio,
+        photo: me.photo,
+        profile: me.profile,
+      };
     }
     if (!cards || cards.team !== teamId || (userId && !me)) return { kind: "loading" };
     const c = cards.byRoster[athleteId];
     if (c && c.userId !== userId) {
-      return { kind: "card", own: false, userId: c.userId, classYear: c.classYear, profile: c.profile };
+      return {
+        kind: "card",
+        own: false,
+        userId: c.userId,
+        classYear: c.classYear,
+        bio: c.bio,
+        profile: c.profile,
+      };
     }
     return { kind: "none" };
   };

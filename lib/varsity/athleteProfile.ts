@@ -325,6 +325,8 @@ export type AthleteProfileBundle = {
   classYear: string;
   /** The profile photo set on the normal Profile tab — one photo, both modes. */
   photo: string | null;
+  /** The short bio (profiles.data.bio), the same one the student side shows. */
+  bio: string;
   profile: VarsityAthleteProfile;
 };
 
@@ -333,18 +335,19 @@ export async function fetchAthleteProfile(userId: string | null): Promise<Athlet
   if (!userId || !hasSupabaseEnv()) {
     // Dev / no-Supabase: name + class year aren't stored locally, only the
     // varsity record is. Default the rest.
-    return { name: "", classYear: "", photo: null, profile: withDefaults(loadLocal(userId ?? ""), "") };
+    return { name: "", classYear: "", photo: null, bio: "", profile: withDefaults(loadLocal(userId ?? ""), "") };
   }
   const supabase = createClient();
   const { data } = await supabase.from("profiles").select("data").eq("id", userId).maybeSingle();
   const d = (data?.data as
-    | { name?: string; classYear?: string; photo?: string | null; varsity?: Partial<VarsityAthleteProfile> }
+    | { name?: string; classYear?: string; photo?: string | null; bio?: string; varsity?: Partial<VarsityAthleteProfile> }
     | undefined) ?? {};
   const classYear = d.classYear ?? "";
   return {
     name: (d.name ?? "").trim(),
     classYear,
     photo: d.photo ?? null,
+    bio: (d.bio ?? "").trim(),
     profile: withDefaults(d.varsity, classYear),
   };
 }
@@ -390,10 +393,13 @@ export async function patchAthleteProfile(
   (shared with the student side). Settings, Edit profile changes them one at a
   time, read fresh and merged, so nothing else on the row is touched.
 */
-export type ProfileBasics = { name: string; photo: string | null; classYear: string; sex: string };
+export type ProfileBasics = { name: string; photo: string | null; classYear: string; sex: string; bio: string };
+
+/** The bio's length, the same as the student side's (onboarding). */
+export const BIO_MAX = 160;
 
 export async function fetchProfileBasics(userId: string | null): Promise<ProfileBasics> {
-  if (!userId || !hasSupabaseEnv()) return { name: "", photo: null, classYear: "", sex: "" };
+  if (!userId || !hasSupabaseEnv()) return { name: "", photo: null, classYear: "", sex: "", bio: "" };
   const supabase = createClient();
   const { data } = await supabase.from("profiles").select("data").eq("id", userId).maybeSingle();
   const d = (data?.data as Partial<ProfileBasics> | undefined) ?? {};
@@ -402,6 +408,7 @@ export async function fetchProfileBasics(userId: string | null): Promise<Profile
     photo: d.photo ?? null,
     classYear: d.classYear ?? "",
     sex: d.sex ?? "",
+    bio: d.bio ?? "",
   };
 }
 
