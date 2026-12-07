@@ -260,6 +260,9 @@ own words, the date. Newest at the bottom of each part.
     `db/varsity_winter_break_2026-12-06.sql`, applied). (2026-12-06: "can you put there like an i
     sign same as in winter points for both trashold and the red one and there you will show the
     workouts that he wrote there".)
+    Home's week strip and month page through every published block, one after the other, never
+    only the block holding today: on the fall block's last day the winter weeks after it were
+    missing. (2026-12-06: "i dont see it the app look a tit i opened it on a window".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

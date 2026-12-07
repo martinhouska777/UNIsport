@@ -378,9 +378,29 @@ export function buildAthleteHome(
     ", " +
     today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-  // Every week of the block, so the strip can swipe between weeks and show a
-  // month overview. weekIdx (0-based) is the week containing today.
-  const weekViews: WeekView[] = weeks.map((wk) => ({
+  /*
+    Every week of EVERY published block, in order, so the strip and the month
+    can page from one block into the next. It used to be the weeks of the block
+    holding today only, so on the fall block's last day the winter weeks after
+    it were not on Home at all (owner, 2026-12-06: "i dont see it").
+    shownIdx (0-based) is the week containing today.
+  */
+  const seen = new Set<string>();
+  const allWeeks = plan.blocks
+    .filter((b) => b.status === "published")
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .flatMap((b) => buildWeeks(b, today))
+    .filter((wk) => {
+      const k = toISO(wk.days[0].date);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  const shownIdx = Math.max(
+    0,
+    allWeeks.findIndex((wk) => toISO(wk.days[0].date) === toISO(weekRow.days[0].date)),
+  );
+  const weekViews: WeekView[] = allWeeks.map((wk) => ({
     label: wk.rangeLabel,
     days: wk.days.map((d) => {
       const iso = toISO(d.date);
@@ -484,7 +504,7 @@ export function buildAthleteHome(
     },
     race,
     weeks: weekViews,
-    weekIndex: weekIdx,
+    weekIndex: shownIdx,
     today: todaySessions,
     lineups, // today's published boats (empty if none posted)
   };
