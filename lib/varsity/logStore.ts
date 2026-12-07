@@ -44,10 +44,13 @@ export type LogEntry = {
   // part of a draft: only a fresh scan sets it (attachLogPhoto), so editing the
   // numbers by hand keeps the picture they came off.
   photoPath?: string | null;
+  /* A second picture, on an erg session (owner, 2026-12-07: "people can upload
+     2 pictures of erg normal way not the ai"; db/varsity_log_photo_2_2026-12-07.sql). */
+  photoPath2?: string | null;
 };
 
 // What you pass in to create/update a log (id + created server-side).
-export type LogDraft = Omit<LogEntry, "id" | "photoPath">;
+export type LogDraft = Omit<LogEntry, "id" | "photoPath" | "photoPath2">;
 
 /*
   HOW HARD IT FELT — five taps, no typing. The plan says what was prescribed
@@ -85,6 +88,7 @@ type Row = {
   effort?: number | null; // absent on a table that predates the column
   note: string;
   photo_path?: string | null; // absent until db/varsity_log_photos.sql has run
+  photo_path_2?: string | null; // absent until db/varsity_log_photo_2_2026-12-07.sql has run
   wp_activity?: string | null; // absent until db/varsity_winter_points.sql has run
   heart_rate?: boolean | null;
   intensity?: string | null;
@@ -104,6 +108,7 @@ const rowToEntry = (r: Row): LogEntry => ({
   effort: r.effort ?? null,
   note: r.note ?? "",
   photoPath: r.photo_path ?? null,
+  photoPath2: r.photo_path_2 ?? null,
   wpActivity: r.wp_activity ?? null,
   heartRate: r.heart_rate ?? null,
   intensity: r.intensity ?? null,
@@ -372,20 +377,31 @@ export async function updateLog(
   A photo that fails to upload (bad signal, or the database step not run yet)
   leaves the log saved without it — a missing picture is never a failed save.
 */
-export async function attachLogPhoto(athleteId: string, logId: string, dataUrl: string): Promise<void> {
-  const path = await uploadLogPhoto(athleteId, logId, dataUrl);
+export async function attachLogPhoto(
+  athleteId: string,
+  logId: string,
+  dataUrl: string,
+  slot: 1 | 2 = 1,
+): Promise<void> {
+  const path = await uploadLogPhoto(athleteId, logId, dataUrl, slot);
   if (!path) return;
   const supabase = createClient();
-  const { error } = await supabase.from("varsity_logs").update({ photo_path: path }).eq("id", logId);
+  const { error } = await supabase
+    .from("varsity_logs")
+    .update(slot === 2 ? { photo_path_2: path } : { photo_path: path })
+    .eq("id", logId);
   if (error) console.error("attachLogPhoto:", error.message);
 }
 
-/* Take a log's photo off: the file, and the row's pointer to it. */
-export async function detachLogPhoto(athleteId: string, logId: string): Promise<void> {
+/* Take a log's photo off (the first, or the erg's second): the file, and the row's pointer to it. */
+export async function detachLogPhoto(athleteId: string, logId: string, slot: 1 | 2 = 1): Promise<void> {
   if (!hasSupabaseEnv()) return;
-  await deleteLogPhoto(athleteId, logId);
+  await deleteLogPhoto(athleteId, logId, slot);
   const supabase = createClient();
-  const { error } = await supabase.from("varsity_logs").update({ photo_path: null }).eq("id", logId);
+  const { error } = await supabase
+    .from("varsity_logs")
+    .update(slot === 2 ? { photo_path_2: null } : { photo_path: null })
+    .eq("id", logId);
   if (error) console.error("detachLogPhoto:", error.message);
 }
 
@@ -397,7 +413,7 @@ export async function deleteLog(athleteId: string, id: string): Promise<{ error?
   }
   const supabase = createClient();
   const { error } = await supabase.from("varsity_logs").delete().eq("id", id);
-  // Its photo goes with it (a no-op when it never had one).
-  if (!error) await deleteLogPhoto(athleteId, id);
+  // Its photos go with it (a no-op when it never had one).
+  if (!error) await Promise.all([deleteLogPhoto(athleteId, id, 1), deleteLogPhoto(athleteId, id, 2)]);
   return error ? { error: error.message } : {};
 }

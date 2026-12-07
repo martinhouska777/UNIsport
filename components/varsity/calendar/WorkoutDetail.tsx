@@ -15,7 +15,7 @@
   on them in calendar or elsewhere"): the pencil at the top right opens the Log
   tab's own editor on it, with Save changes and Delete. Someone else's has none.
 */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAppState } from "@/components/AppState";
 import { LogEditor, type EditorState } from "@/components/varsity/log/LogScreen";
 import { fetchPlan } from "@/lib/varsity/planStore";
@@ -118,32 +118,19 @@ export default function WorkoutDetail({
   const [similar, setSimilar] = useState<LogEntry[] | null>(null); // null = not loaded yet
   const [loadingSimilar, setLoadingSimilar] = useState(false);
 
-  // The monitor photo, signed when the session on screen has one. Keyed by the
-  // path it was signed for, so a Compare row that swaps the session never shows
-  // the previous session's picture (or a failure that belonged to it).
-  const photoPath = current.photoPath ?? null;
-  const [photo, setPhoto] = useState<{ path: string; url: string | null } | null>(null);
-  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
-  // A picture that would not load gets one fresh link before it is left out.
-  const [retriedPhoto, setRetriedPhoto] = useState<string | null>(null);
-  const photoFailed = () => {
-    if (!photoPath) return;
-    if (retriedPhoto === photoPath) {
-      setFailedPhoto(photoPath);
-      return;
-    }
-    setRetriedPhoto(photoPath);
-    logPhotoUrlAgain(photoPath).then((url) => setPhoto({ path: photoPath, url }));
-  };
-  useEffect(() => {
-    if (!photoPath) return;
-    let active = true;
-    logPhotoUrl(photoPath).then((url) => active && setPhoto({ path: photoPath, url }));
-    return () => {
-      active = false;
-    };
-  }, [photoPath]);
-  const photoUrl = photo && photo.path === photoPath ? photo.url : undefined; // undefined = still signing
+  // The session's pictures: the monitor or the photo, and an erg's second one
+  // (owner, 2026-12-07: "people can upload 2 pictures of erg"). Each signs
+  // itself (LogPicture, keyed by its path, so a Compare row that swaps the
+  // session never shows the previous session's picture); one that can't be
+  // opened is left out, and with none left the heading goes too.
+  const [gone, setGone] = useState<string[]>([]);
+  const pictures = [current.photoPath, current.photoPath2].filter(
+    (p): p is string => !!p && !gone.includes(p),
+  );
+  const pictureGone = useCallback(
+    (path: string) => setGone((prev) => (prev.includes(path) ? prev : [...prev, path])),
+    [],
+  );
 
   // The editor on the workout on screen; yours only (`userId` is whose it is).
   const mine = !!me && userId === me;
@@ -304,23 +291,21 @@ export default function WorkoutDetail({
           {/* The monitor it was scanned from — the numbers above can be checked
               against it — or, on any other kind, the photo the rower added.
               Hidden when the photo can't be opened. */}
-          {photoPath && failedPhoto !== photoPath && photoUrl !== null && (
+          {pictures.length > 0 && (
             <div className="mt-5">
               <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-                {fromMonitor ? "The monitor" : "Photo"}
+                {fromMonitor ? "The monitor" : pictures.length > 1 ? "Photos" : "Photo"}
               </div>
-              {photoUrl ? (
-                // A signed, short-lived storage url can't go through next/image's optimiser.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={photoUrl}
-                  alt={fromMonitor ? "Monitor" : "Session photo"}
-                  onError={photoFailed}
-                  className="w-full rounded-2xl border border-border bg-surface-2"
-                />
-              ) : (
-                <div className="skeleton h-40 w-full rounded-2xl" />
-              )}
+              <div className="flex flex-col gap-2">
+                {pictures.map((path) => (
+                  <LogPicture
+                    key={path}
+                    path={path}
+                    alt={fromMonitor ? "Monitor" : "Session photo"}
+                    onGone={pictureGone}
+                  />
+                ))}
+              </div>
             </div>
           )}
 
@@ -411,4 +396,34 @@ export default function WorkoutDetail({
     </ThemeProvider>,
     document.body,
   );
+}
+
+/* One saved picture of a session, signed when it mounts. A picture that would
+   not load gets one fresh link before it is left out (onGone). */
+function LogPicture({ path, alt, onGone }: { path: string; alt: string; onGone: (path: string) => void }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined); // undefined = still signing
+  const [retried, setRetried] = useState(false);
+  useEffect(() => {
+    let active = true;
+    logPhotoUrl(path).then((u) => {
+      if (!active) return;
+      if (u) setUrl(u);
+      else onGone(path);
+    });
+    return () => {
+      active = false;
+    };
+  }, [path, onGone]);
+  const failed = () => {
+    if (retried) {
+      onGone(path);
+      return;
+    }
+    setRetried(true);
+    logPhotoUrlAgain(path).then((u) => (u ? setUrl(u) : onGone(path)));
+  };
+  if (!url) return <div className="skeleton h-40 w-full rounded-2xl" />;
+  // A signed, short-lived storage url can't go through next/image's optimiser.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} onError={failed} className="w-full rounded-2xl border border-border bg-surface-2" />;
 }

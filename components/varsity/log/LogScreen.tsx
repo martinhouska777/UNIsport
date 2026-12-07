@@ -415,6 +415,29 @@ export function LogEditor({
   };
 
   /*
+    A SECOND ERG PICTURE (owner, 2026-12-07: "people can upload 2 pictures of
+    erg normal way not the ai"): Add picture under the Scan fills the first
+    place, then this one. The scan only ever reads the first.
+  */
+  const [photo2, setPhoto2] = useState<string | null>(null); // a new second one, not yet saved
+  const [dropPhoto2, setDropPhoto2] = useState(false); // the saved second one, taken off
+  const savedPhotoPath2 = photoMode === "scan" && !dropPhoto2 ? (existing?.photoPath2 ?? null) : null;
+  const [savedPhoto2, setSavedPhoto2] = useState<{ path: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!savedPhotoPath2) return;
+    let active = true;
+    logPhotoUrl(savedPhotoPath2).then((url) => active && setSavedPhoto2({ path: savedPhotoPath2, url }));
+    return () => {
+      active = false;
+    };
+  }, [savedPhotoPath2]);
+  const savedUrl2 = savedPhotoPath2 && savedPhoto2?.path === savedPhotoPath2 ? savedPhoto2.url : null;
+  const removePhoto2 = () => {
+    setPhoto2(null);
+    if (existing?.photoPath2) setDropPhoto2(true);
+  };
+
+  /*
     TEAM WORKOUT: the coach flagged this session, so saving it also puts the
     result on the squad's board (lib/varsity/resultsStore.ts). The athlete's own
     log stays private either way — this is the one piece that is shared. The
@@ -503,12 +526,20 @@ export function LogEditor({
     kept as the session's photo, the numbers are typed by hand.
   */
   const plainRef = useRef<HTMLInputElement>(null);
-  const addPlainPicture = (file: File | undefined) => {
-    if (!file) return;
+  const firstIn = !!(scanned.image ?? savedPhotoPath);
+  const secondIn = !!(photo2 ?? savedPhotoPath2);
+  // Two can be picked at once from the gallery; each goes to a place still open.
+  const addPlainPictures = (files: FileList | null) => {
+    const open = [...(firstIn ? [] : [1]), ...(secondIn ? [] : [2])];
+    const picks = Array.from(files ?? []).slice(0, open.length);
+    if (!picks.length) return;
     setPhotoBusy(true);
-    fileToDataUrl(file)
-      .then((image) => {
-        setScanned((prev) => ({ ...prev, image }));
+    Promise.all(picks.map((file) => fileToDataUrl(file)))
+      .then((images) => {
+        images.forEach((image, i) => {
+          if (open[i] === 1) setScanned((prev) => ({ ...prev, image }));
+          else setPhoto2(image);
+        });
         setScanMsg(null);
       })
       .catch((e) => console.error("photo:", e))
@@ -638,7 +669,7 @@ export function LogEditor({
      one already saved with the log. */
   const needsPicture = !(category === "weights" && (sub === "core" || sub === "stretch"));
   const hasPicture =
-    photoMode === "scan" ? !!(scanned.image ?? savedPhotoPath) : photoMode === "add" ? !!(photo ?? savedPhotoPath) : true;
+    photoMode === "scan" ? firstIn || secondIn : photoMode === "add" ? !!(photo ?? savedPhotoPath) : true;
   // What the name field shows and Save sends: the built name until typed over.
   const shownTitle = autoName ? autoTitle(category, minutes, metres, zone, sub) : title;
   // Where the zone is asked (a workout of your own, or a flex day's), it is needed.
@@ -733,6 +764,14 @@ export function LogEditor({
         : dropPhoto && existing?.photoPath
           ? detachLogPhoto(athleteId, res.id)
           : Promise.resolve();
+    // The erg's second picture. A log that is no longer an erg loses it.
+    const keepPhoto2 = !res.id
+      ? Promise.resolve()
+      : photoMode === "scan" && photo2
+        ? attachLogPhoto(athleteId, res.id, photo2, 2)
+        : (photoMode !== "scan" || dropPhoto2) && existing?.photoPath2
+          ? detachLogPhoto(athleteId, res.id, 2)
+          : Promise.resolve();
 
     // Team workout → also put this on the squad board. The split is stored in
     // seconds so the board can rank without re-parsing text, and the time is
@@ -766,7 +805,7 @@ export function LogEditor({
       // knowing about but must not look like the log failed.
       if (shared.error) console.error("share result:", shared.error);
     }
-    await keepPhoto;
+    await Promise.all([keepPhoto, keepPhoto2]);
 
     // A NEW session tells the others in your group (owner, 2026-12-04). After
     // the photo, so whoever taps the push finds it there. An edit tells nobody.
@@ -946,16 +985,17 @@ export function LogEditor({
                 ref={plainRef}
                 type="file"
                 accept="image/*"
+                multiple
                 className="hidden"
                 onChange={(e) => {
-                  addPlainPicture(e.target.files?.[0]);
+                  addPlainPictures(e.target.files);
                   e.target.value = ""; // the same file can be picked again
                 }}
               />
               <button
                 type="button"
                 onClick={() => plainRef.current?.click()}
-                disabled={scanning || photoBusy}
+                disabled={scanning || photoBusy || (firstIn && secondIn)}
                 className="mt-2 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-border bg-surface py-3.5 text-[14px] font-semibold text-text transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
               >
                 <IconImage size={20} />
@@ -973,13 +1013,15 @@ export function LogEditor({
               {/* THE MONITOR PHOTO, once it is in (owner, 2026-12-05: "when youre
                   scanning c2 or rp 3 when you upload it show the photo there"):
                   the photo row's tile, under the button. */}
-              {(scanned.image ?? savedUrl) && (
+              {(scanned.image ?? savedUrl ?? photo2 ?? savedUrl2) && (
                 <div className="mt-2 grid grid-cols-4 gap-2">
-                  {photoTile(scanned.image ?? savedUrl!, () => {
-                    setScanned((prev) => ({ ...prev, image: null }));
-                    setScanFilled(false);
-                    if (existing?.photoPath) setDropPhoto(true);
-                  })}
+                  {(scanned.image ?? savedUrl) &&
+                    photoTile(scanned.image ?? savedUrl!, () => {
+                      setScanned((prev) => ({ ...prev, image: null }));
+                      setScanFilled(false);
+                      if (existing?.photoPath) setDropPhoto(true);
+                    })}
+                  {(photo2 ?? savedUrl2) && photoTile(photo2 ?? savedUrl2!, removePhoto2)}
                 </div>
               )}
             </>

@@ -152,7 +152,8 @@ export async function deleteErgPhoto(path: string | null): Promise<void> {
 /* Where a log's photo lives. One per log, named after it, so a re-scan
    replaces the old screen and deleting the log knows what to delete without
    reading the row first. */
-export const logPhotoPath = (athleteId: string, logId: string) => `${athleteId}/${logId}.jpg`;
+export const logPhotoPath = (athleteId: string, logId: string, slot: 1 | 2 = 1) =>
+  slot === 2 ? `${athleteId}/${logId}-2.jpg` : `${athleteId}/${logId}.jpg`;
 
 /* Upload the photo for one saved log. Returns its path, or null (no database,
    nothing to store, or the upload failed — never a failed save). */
@@ -160,9 +161,10 @@ export async function uploadLogPhoto(
   athleteId: string,
   logId: string,
   dataUrl: string,
+  slot: 1 | 2 = 1,
 ): Promise<string | null> {
   if (!athleteId || !logId || !dataUrl || !hasSupabaseEnv()) return null;
-  return put(LOG_BUCKET, logPhotoPath(athleteId, logId), dataUrl);
+  return put(LOG_BUCKET, logPhotoPath(athleteId, logId, slot), dataUrl);
 }
 
 export const logPhotoUrl = (path: string | null | undefined): Promise<string | null> =>
@@ -179,9 +181,15 @@ export const logPhotoUrlAgain = (path: string | null | undefined): Promise<strin
 const WARM = 4;
 const warmed = new Set<string>();
 
-export async function prefetchLogPhotos(logs: { photoPath?: string | null }[]): Promise<void> {
+export async function prefetchLogPhotos(
+  logs: { photoPath?: string | null; photoPath2?: string | null }[],
+): Promise<void> {
   if (!hasSupabaseEnv() || typeof window === "undefined") return;
-  const paths = [...new Set(logs.map((l) => l.photoPath).filter((p): p is string => !!p && !p.startsWith("data:")))];
+  const paths = [
+    ...new Set(
+      logs.flatMap((l) => [l.photoPath, l.photoPath2]).filter((p): p is string => !!p && !p.startsWith("data:")),
+    ),
+  ];
   if (paths.length === 0) return;
   const missing = paths.filter((p) => !kept(LOG_BUCKET, p));
   if (missing.length) {
@@ -199,8 +207,8 @@ export async function prefetchLogPhotos(logs: { photoPath?: string | null }[]): 
   }
 }
 
-export async function deleteLogPhoto(athleteId: string, logId: string): Promise<void> {
+export async function deleteLogPhoto(athleteId: string, logId: string, slot: 1 | 2 = 1): Promise<void> {
   if (!athleteId || !logId || !hasSupabaseEnv()) return;
   const supabase = createClient();
-  await supabase.storage.from(LOG_BUCKET).remove([logPhotoPath(athleteId, logId)]);
+  await supabase.storage.from(LOG_BUCKET).remove([logPhotoPath(athleteId, logId, slot)]);
 }

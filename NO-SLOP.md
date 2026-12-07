@@ -283,6 +283,13 @@ own words, the date. Newest at the bottom of each part.
     always from a 390px phone up and a little narrower below it, never a fourth row for one chip.
     (2026-12-07: "can you make it that in type it will fit in 3 rows", "surely you can make it
     adaptable".)
+    An erg log (and the BikeErg's, the same block) takes two pictures through Add picture, the
+    plain button with no AI: the first fills the first place, the next the second, two can be
+    picked at once from the gallery, and with both in Add picture is greyed. The Scan only ever
+    reads the first. Both show as tiles with an × in the editor and one under the other on the
+    workout's screen (`photo_path_2`, `db/varsity_log_photo_2_2026-12-07.sql`, applied).
+    (2026-12-07: "next we need to do that people can upload 2 pictures of erg normal way not the
+    ai".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
