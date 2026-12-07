@@ -297,6 +297,15 @@ own words, the date. Newest at the bottom of each part.
     (`db/varsity_winter_cross_2026-12-07.sql`, applied). (2026-12-07: "make it so in other you can
     log cross training which is the 200mins a week i think or whats in the rules and people need to
     write there what they did".)
+    A session logged straight from the coach's plan counts in winter points like any other. A flex
+    day opens with no Type picked (Run used to be, and a plan UT1 went in as a run with no minutes,
+    0 points), and its Minutes come from the plan when the plan names one amount ("3x15' UT1" is
+    45, a range like "60-90'" is left empty). A prescribed erg session counts as its zone (UT1 as
+    Erg UT1, Hard as a hard workout), never Erg UT2 by default. While the points count by the
+    minute, Minutes carries the red star and Save waits for it (Metres on the water). A log saved
+    before you joined a winter team counts as what you picked. (2026-12-07: "when they log it
+    straight from the plan coaches did like ut 1 or ut 2 it counts toward points aswell now a person
+    did 45 mins ut 1 and it didn't log".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

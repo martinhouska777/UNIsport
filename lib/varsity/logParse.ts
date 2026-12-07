@@ -38,6 +38,16 @@ export function parseMinutes(text: string): number | null {
   return total > 0 ? total : null;
 }
 
+/* A FLEX DAY'S MINUTES, only when its words name one amount: "3x15' UT1" is 45,
+   "45' UT2 (optional)" is 45. A list of choices ("60' erg, 75' bike, 50' run")
+   or a range ("60-90' UT2") names no one amount, so it is left to the athlete.
+   (owner, 2026-12-07: a plan UT1 logged straight from the plan has to count.) */
+export function flexMinutes(text: string): number | null {
+  if (!text || /\d\s*[-–]\s*\d+\s*['′]/.test(text)) return null;
+  const amounts = text.match(/(\d+\s*[×x]\s*)?\d+\s*['′]/gi) ?? [];
+  return amounts.length === 1 ? parseMinutes(amounts[0]) : null;
+}
+
 // Sum every distance in a description, in metres. Handles "14k"/"14km",
 // "8×500m" reps, and standalone "500m".
 export function parseMetres(text: string): number | null {

@@ -46,7 +46,7 @@ import {
   type Session,
   type Period,
 } from "@/lib/varsity/coachPlan";
-import { estimateForSession } from "@/lib/varsity/logParse";
+import { estimateForSession, flexMinutes } from "@/lib/varsity/logParse";
 import { loggedLine } from "@/lib/varsity/loggedLine";
 import { scanErgPhoto, minutesToClock, fileToDataUrl } from "@/lib/varsity/ergScan";
 import { deriveSplitSec, deriveTotalSec } from "@/lib/varsity/ergMath";
@@ -222,21 +222,26 @@ export function LogEditor({
   // an earlier one at the top right (owner, 2026-12-05).
   const [logDate, setLogDate] = useState(openedOn);
   // For a planned session with no log yet, pre-fill minutes/metres from the plan.
-  // Not on a flex day: its words list choices ("60' erg, 75' bike, 50' run"),
-  // and adding them up opened the captain's pair row at 185 min and 48,250 m.
+  // A flex day's words often list choices ("60' erg, 75' bike, 50' run"), and
+  // adding them up opened the captain's pair row at 185 min and 48,250 m: there
+  // only the minutes, and only when the words name one amount ("3x15' UT1" is 45),
+  // so a plan session logged straight from the plan counts (owner, 2026-12-07).
   const isFlex = state.mode === "plan" && state.session.category === "flex";
-  const est = state.mode === "plan" && !existing && !isFlex ? estimateForSession(state.session) : null;
+  const est =
+    state.mode === "plan" && !existing
+      ? isFlex
+        ? { minutes: flexMinutes(state.session.description), metres: null }
+        : estimateForSession(state.session)
+      : null;
   const numStr = (n: number | null | undefined) => (n != null ? String(n) : "");
   // What the form would open with from the plan / the saved log alone.
   const defaults = {
     title: existing?.title ?? (state.mode === "plan" ? sessionLabel(state.session) : ""),
+    // A flex day opens with no Type picked: Run, the first chip, used to be
+    // picked for you, and a plan UT1 done on the erg went in as a run.
     category:
       existing?.category ??
-      (state.mode === "plan"
-        ? state.session.category === "flex"
-          ? flexCategories[0].category
-          : state.session.category
-        : "erg"),
+      (state.mode === "plan" ? (state.session.category === "flex" ? "" : state.session.category) : "erg"),
     minutes: numStr(existing?.minutes ?? est?.minutes),
     metres: numStr(existing?.metres ?? est?.metres),
     split: existing?.split ?? "",
@@ -686,11 +691,6 @@ export function LogEditor({
   // Where the zone is asked (a workout of your own, or a flex day's), it is needed.
   const asksZone = (state.mode === "extra" || isFlex) && hasZone(category);
   const flexCross = isFlex && isCross(category, sub);
-  const valid =
-    (state.mode === "plan" || shownTitle.trim().length > 0) &&
-    (!flexCross || did.trim().length > 0) &&
-    (!asksZone || !!zone) &&
-    (!needsPicture || hasPicture);
 
   // Winter points: what this session counts as. `wpActs` is empty outside the event.
   const wpToday = isoToday();
@@ -698,11 +698,30 @@ export function LogEditor({
     wp && isRunning(wp, wpToday) && inEvent(wp, logDate, wpToday) && teamOf(wp, athleteId)
       ? activitiesOfType(wp, category)
       : [];
-  // Where Type is asked, Type and the choice under it say what it counts as.
-  const wpKey = state.mode === "extra" || isFlex ? sheetKey(category, zone, sub) : null;
+  // Where Type is asked, Type and the choice under it say what it counts as. An
+  // erg session the coach prescribed counts as its zone: UT1 is Erg UT1, Hard is
+  // a hard workout (it used to fall to Erg UT2 unless Counts as was changed).
+  const wpKey =
+    state.mode === "extra" || isFlex
+      ? sheetKey(category, zone, sub)
+      : state.mode === "plan" && category === "erg"
+        ? sheetKey(category, state.session.intensity ?? null, null)
+        : null;
   const keyed = wpKey ? wpActs.find((a) => keyOfActivity(a.id, wp?.acts) === wpKey) : undefined;
   const wpPick = keyed ?? wpActs.find((a) => a.id === wpAct) ?? wpActs[0] ?? null;
   const askCountsAs = wpActs.length > 1 && !keyed;
+  // What the points are counted from is needed to save: the minutes, or the
+  // metres on the water, so a session never goes in at 0 for a blank box.
+  const needMinutes = wpPick?.per === "min";
+  const needMetres = wpPick?.per === "km" && fields.metres;
+  const valid =
+    category !== "" &&
+    (state.mode === "plan" || shownTitle.trim().length > 0) &&
+    (!flexCross || did.trim().length > 0) &&
+    (!asksZone || !!zone) &&
+    (!needsPicture || hasPicture) &&
+    (!needMinutes || Number(minutes) > 0) &&
+    (!needMetres || Number(metres) > 0);
 
   // The form as a record, exactly what Save sends and what a failed save parks.
   const currentDraft = (): LogDraft => ({
@@ -979,7 +998,7 @@ export function LogEditor({
           )}
 
           {/* The BikeErg monitor is the one bike screen the scan reads. */}
-          {fields.scan && !(category === "bike" && sub !== "berg") && (
+          {category && fields.scan && !(category === "bike" && sub !== "berg") && (
             <>
               <input
                 ref={fileRef}
@@ -1055,7 +1074,7 @@ export function LogEditor({
               put there the add picture between result and zone like in erg").
               No `capture` on the input, so a phone offers the camera or the
               gallery. The picture shows under it with an × to take it off. */}
-          {photoMode === "add" && (
+          {category && photoMode === "add" && (
             <>
               <input
                 ref={photoRef}
@@ -1094,7 +1113,14 @@ export function LogEditor({
           {/* One card, a line each — the student Log session's distance and
               duration card. */}
           <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <DetailRow label="Minutes">
+            <DetailRow
+              label={
+                <>
+                  Minutes
+                  {needMinutes && <Req />}
+                </>
+              }
+            >
               <input
                 value={minutes}
                 onChange={(e) => setMinutes(e.target.value.replace(/[^\d]/g, ""))}
@@ -1103,7 +1129,14 @@ export function LogEditor({
               />
             </DetailRow>
             {fields.metres && (
-              <DetailRow label="Metres">
+              <DetailRow
+                label={
+                  <>
+                    Metres
+                    {needMetres && <Req />}
+                  </>
+                }
+              >
                 <input
                   value={metres}
                   onChange={(e) => setMetres(e.target.value.replace(/[^\d]/g, ""))}

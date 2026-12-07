@@ -288,6 +288,12 @@ export function activityFor(cfg: WinterPoints, log: WpLog): WpActivity | null {
   if (log.activity) {
     const named = cfg.acts.find((a) => a.id === log.activity);
     if (named) return named;
+    // Logged before you were on a team (or before the event), a session keeps
+    // the sheet's own key ("stretch", "ut1"); the event may carry that activity
+    // under another id, added by hand, so it is found by its name.
+    const sheet = defaultActivities().find((d) => d.id === log.activity)?.name.toLowerCase();
+    const byName = sheet && cfg.acts.find((a) => a.type === log.category && a.name.trim().toLowerCase() === sheet);
+    if (byName) return byName;
   }
   return activitiesOfType(cfg, log.category)[0] ?? null;
 }

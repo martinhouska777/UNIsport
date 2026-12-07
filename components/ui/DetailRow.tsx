@@ -7,7 +7,7 @@
   workout editors — the student Log session and the Varsity log — so the two
   read as one screen. Colours are theme tokens only.
 */
-export default function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+export default function DetailRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <label className="flex min-h-[52px] items-center gap-3 border-b border-border px-3.5 last:border-b-0">
       <span className="min-w-20 flex-shrink-0 whitespace-nowrap text-[14px] font-medium text-text">{label}</span>
