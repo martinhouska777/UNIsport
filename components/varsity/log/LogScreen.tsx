@@ -34,6 +34,7 @@ import {
   logFieldsFor,
   flexOptions,
   extraOptions,
+  ptOption,
   subOptions,
   sheetKeyOf,
   intensities,
@@ -140,8 +141,9 @@ function autoTitle(category: string, minutes: string, metres: string, zone: stri
         : "";
   const zoneLabel = zone && hasZone(category) ? (intensityMeta[zone as keyof typeof intensityMeta]?.label ?? zone) : "";
   const kind = catMeta[category]?.label ?? "Session";
-  // The sheet's choice names it when there is no zone ("45' Road bike", "20' Core").
-  const subLabel = sub ? (subLabelOf(category, sub) ?? "") : "";
+  // The sheet's choice names it when there is no zone ("45' Road bike", "20' Core"),
+  // and physical therapy its own name ("45' Physical therapy").
+  const subLabel = sub ? (subLabelOf(category, sub) ?? "") : category === "pt" ? kind : "";
   if (amount) return [amount, zoneLabel || subLabel].filter(Boolean).join(" ");
   if (zoneLabel) return [kind, zoneLabel].join(" ");
   return subLabel || kind;
@@ -153,6 +155,7 @@ const subLabelOf = (category: string, sub: string) =>
 function sheetKey(category: string, zone: string | null, sub: string | null): string | null {
   if (category === "erg") return zone === "UT1" ? "ut1" : zone === "hard" ? "hard" : "erg";
   if (category === "run") return "run";
+  if (category === "pt") return "pt";
   if (category === "weights") return sub ?? "weights";
   if (subOptions[category as keyof typeof subOptions]) return sub ?? subOptions[category as keyof typeof subOptions]![0].key;
   return null;
@@ -312,6 +315,23 @@ export function LogEditor({
   // Watt bike and Road bike have no monitor the scan reads: a plain photo instead.
   const photoMode = category === "bike" && sub !== "berg" ? "add" : fields.photo;
   const [heartRate, setHeartRate] = useState<boolean>(existing?.heartRate ?? true);
+  /* PHYSICAL THERAPY IS A TYPE ONLY WHILE YOUR STATUS IS INJURED (owner,
+     2026-12-07: "the status for the people must be injured so normal people
+     wont have the option to log it"), or on a log already saved as it. It goes
+     after Other, so the chips still fit three rows. */
+  const [injured, setInjured] = useState(false);
+  useEffect(() => {
+    if (state.mode !== "extra") return;
+    let active = true;
+    fetchAthleteProfile(athleteId).then((b) => {
+      if (active) setInjured(b.profile.status === "Injured");
+    });
+    return () => {
+      active = false;
+    };
+  }, [state.mode, athleteId]);
+  const typeChoices =
+    injured || existing?.category === "pt" ? [...extraCategories, ptOption] : extraCategories;
   const [busy, setBusy] = useState(false);
   // A save that didn't land. Shown in red above the Save bar with the form
   // still full — it used to go to the console only, and the sheet just sat
@@ -529,8 +549,17 @@ export function LogEditor({
 
   // The type chips. An extra log picks from everything; a flex day picks from
   // what a flex day can be. The dot is the colour the calendar draws it in.
+  /* THE CHIPS FIT THREE ROWS ON ANY PHONE (owner, 2026-12-07: "in type it will
+     fit in 3 rows", then "surely you can make it adaptable"). Their sides follow
+     the box's width: 14px from a 390px phone up, as they always were, and a
+     little less on a narrower one, so Bike, Other and Physical therapy still
+     share the last row down to a 340px-wide screen. */
+  const chipSides = { paddingInline: "clamp(5px, calc(13cqw - 29.16px), 14px)" };
   const typeGrid = (options: readonly FlexOption[]) => (
-    <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+    <div
+      className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3"
+      style={{ containerType: "inline-size" }}
+    >
       {options.map(({ category: c, label, sub: own, color }) => (
         <button
           key={`${c}:${own ?? ""}`}
@@ -540,7 +569,8 @@ export function LogEditor({
             setSub(own ?? subOptions[c as keyof typeof subOptions]?.[0]?.key ?? null);
           }}
           aria-pressed={typeOn(options, c, own)}
-          className={`tap44 flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium ${pick(
+          style={chipSides}
+          className={`tap44 flex items-center gap-1.5 rounded-full border py-2 text-[13px] font-medium ${pick(
             typeOn(options, c, own),
           )}`}
         >
@@ -880,8 +910,8 @@ export function LogEditor({
                 Type
                 <Req />
               </div>
-              {typeGrid(extraCategories)}
-              {subRow(extraCategories)}
+              {typeGrid(typeChoices)}
+              {subRow(typeChoices)}
               {hasZone(category) && zoneRow}
             </>
           )}
@@ -1267,7 +1297,10 @@ function ExtraRow({ log, onEdit }: { log: LogEntry; onEdit: () => void }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[15px] font-semibold leading-snug text-text">{log.title}</span>
-          <KindTag label={meta.label} color={kindMark(color)} />
+          {/* "45' Physical therapy" already says it, so no tag beside it. */}
+          {!(log.category === "pt" && log.title.toLowerCase().includes(meta.label.toLowerCase())) && (
+            <KindTag label={meta.label} color={kindMark(color)} />
+          )}
         </div>
         {summaryOf(log) && <div className="mt-0.5 text-[12px] font-medium text-text-2">{summaryOf(log)}</div>}
       </div>

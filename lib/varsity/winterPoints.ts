@@ -25,9 +25,11 @@
     - a team's week is its top 4; a class drops its worst 2 and averages,
       and a cox counts for the class only above 2 of its rowers
     - photo of the week, 75 points to the one the captain picks
+    - physical therapy 50 a session, logged only while your status is Injured
+      (owner, 2026-12-07)
 */
 
-export type WpType = "erg" | "water" | "weights" | "run" | "bike" | "other";
+export type WpType = "erg" | "water" | "weights" | "run" | "bike" | "other" | "pt";
 export type WpPer = "min" | "km" | "session";
 
 export type WpActivity = {
@@ -94,6 +96,7 @@ export const wpTypes: { key: WpType; label: string }[] = [
   { key: "run", label: "Run" },
   { key: "bike", label: "Bike" },
   { key: "other", label: "Other" },
+  { key: "pt", label: "Physical therapy" },
 ];
 
 /* Team colours, handed out in turn to a new team (content colours, data only). */
@@ -113,6 +116,7 @@ export const wpTypeColor: Record<WpType, string> = {
   run: "#c084fc",
   bike: "#f59e0b",
   other: "#676d76",
+  pt: "#fb923c",
 };
 
 /* ── dates ── */
@@ -193,6 +197,7 @@ export const defaultActivities = (): WpActivity[] => [
   act("weights", "Weights", "weights", "#ff00ff", 50, "session", { most: 3, short: 60, dayMost: 1, cardio: false }),
   act("core", "Core", "weights", "#16a34a", 10, "session", { cday: 60, dayMost: 1, cardio: false }),
   act("stretch", "Stretching", "weights", "#0d9488", 10, "session", { short: 10, cday: 60, dayMost: 1, cardio: false }),
+  act("pt", "Physical therapy", "pt", "#fb923c", 50, "session", { cardio: false }),
   act("hard", "Hard workout", "erg", "#b91c1c", 100, "session", { most: 2 }),
 ];
 
@@ -509,6 +514,8 @@ export const perWord = (p: WpPer) => (p === "min" ? "a minute" : p === "km" ? "a
 export const activityDetail = (a: WpActivity) => `${fmtNum(a.points)} ${perWord(a.per)}`;
 export const activityRules = (a: WpActivity, acts: WpActivity[] = []) => {
   const r: string[] = [];
+  // Physical therapy is logged only while the Profile's status is Injured.
+  if (a.type === "pt") r.push("Injured only");
   if (a.hr) r.push("Heart rate");
   if (a.dayMost) r.push(`${a.dayMost} a day`);
   if (a.most) {

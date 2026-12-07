@@ -96,6 +96,7 @@ export const logCategoryColor: Record<string, string> = {
   // it became black on 2026-09-30, which turned these dots black too
   off: "var(--faint)",
   other: "var(--faint)",
+  pt: "#fb923c", // orange — physical therapy, the Injured status's colour
 };
 // Human labels for the calendar legend (same keys as logCategoryColor).
 export const logCategoryLabel: Record<string, string> = {
@@ -107,6 +108,7 @@ export const logCategoryLabel: Record<string, string> = {
   flex: "Flex",
   off: "Off",
   other: "Other",
+  pt: "Physical therapy",
 };
 /*
   Categories shown in the calendar legend, in order — the month's training by

@@ -76,7 +76,7 @@ export const categoryMeta: Record<
   These live here because per-entity content colors belong in DATA files, never
   as literals inside a component (rule 1) — LogScreen used to declare its own.
 */
-export type LogCategory = Category | "run" | "bike" | "other";
+export type LogCategory = Category | "run" | "bike" | "other" | "pt";
 export const logCategoryMeta: Record<LogCategory, { label: string; color: string }> = {
   water: { label: "Water", color: categoryMeta.water.color },
   erg: { label: "Erg", color: "#60a5fa" },
@@ -86,6 +86,8 @@ export const logCategoryMeta: Record<LogCategory, { label: string; color: string
   run: { label: "Run", color: "#c084fc" },
   bike: { label: "Bike", color: "#f59e0b" },
   other: { label: "Other", color: "var(--faint)" },
+  // Physical therapy, for the injured: the Injured status's own orange (daysOut.ts).
+  pt: { label: "Physical therapy", color: "#fb923c" },
 };
 
 /*
@@ -115,6 +117,7 @@ export const logFields: Partial<Record<LogCategory, LogFields>> = {
   water: { metres: true, split: null, photo: "add", scan: null },
   weights: { metres: false, split: null, photo: "add", scan: null },
   other: { metres: true, split: null, photo: "add", scan: null },
+  pt: { metres: false, split: null, photo: "add", scan: null },
 };
 export const logFieldsFor = (category: string | null | undefined): LogFields =>
   logFields[(category ?? "other") as LogCategory] ?? (logFields.other as LogFields);
@@ -155,6 +158,15 @@ export const extraOptions: FlexOption[] = [
   { category: "bike" },
   { category: "other" },
 ];
+/*
+  PHYSICAL THERAPY, ONLY WHILE YOU ARE INJURED (owner, 2026-12-07: "some people
+  are injured and they are doing physical therapy. it counts for 50 points and
+  the status for the people must be injured so normal people wont have the
+  option to log it"). Log workout adds it after Other when the Profile's status
+  is Injured, last so the Type chips still fit three rows ("in type it will fit
+  in 3 rows").
+*/
+export const ptOption: FlexOption = { category: "pt" };
 export const flexOptions: FlexOption[] = [
   { category: "run" },
   { category: "bike" },
@@ -196,6 +208,7 @@ export const sheetNames: Record<string, string> = {
   weights: "Weights",
   core: "Core",
   stretch: "Stretching",
+  pt: "Physical therapy",
 };
 /* A saved activity back to the sheet's key: the key itself, or the name of an
    event activity that was added by hand under a random id. */

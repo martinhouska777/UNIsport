@@ -274,6 +274,15 @@ own words, the date. Newest at the bottom of each part.
     it never changes it. (2026-12-06: "when i click team now instead of the head and shoulder
     icon i will see the profile picture", "i dont see it there now", "make the profile picture
     clickable so it expands".)
+    Physical therapy is a Type in Log workout only while your Profile status is Injured: the last
+    chip, after Other, orange like the Injured status, asking minutes and a picture. In winter
+    points it is 50 a session, "Injured only" in the rules (`db/varsity_winter_pt_2026-12-07.sql`,
+    applied). (2026-12-07: "it counts for 50 points and the status for the people must be injured
+    so normal people wont have the option to log it".)
+    The Type chips fit three rows on any phone: their sides follow the box's width, the same as
+    always from a 390px phone up and a little narrower below it, never a fourth row for one chip.
+    (2026-12-07: "can you make it that in type it will fit in 3 rows", "surely you can make it
+    adaptable".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
