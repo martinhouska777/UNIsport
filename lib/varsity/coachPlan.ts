@@ -188,9 +188,13 @@ export const subOptions: Partial<Record<LogCategory, { key: string; label: strin
     { key: "watt", label: "Watt bike" },
     { key: "road", label: "Road / other bike" },
   ],
+  /* Cross training (owner, 2026-12-07: "make it so in other you can log cross
+     training which is the 200mins a week … and people need to write there what
+     they did"): its name is what you write, never built for you. */
   other: [
     { key: "other", label: "Miscellaneous cardio" },
     { key: "ski", label: "Cross country ski" },
+    { key: "cross", label: "Cross training" },
   ],
 };
 export const sheetNames: Record<string, string> = {
@@ -205,6 +209,7 @@ export const sheetNames: Record<string, string> = {
   run: "Run",
   ski: "Cross country ski",
   other: "Miscellaneous cardio",
+  cross: "Cross training",
   weights: "Weights",
   core: "Core",
   stretch: "Stretching",

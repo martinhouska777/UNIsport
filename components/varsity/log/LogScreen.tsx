@@ -129,6 +129,8 @@ const Req = () => (
   </span>
 );
 function autoTitle(category: string, minutes: string, metres: string, zone: string | null, sub: string | null): string {
+  // Cross training is named by what you write, never built for you.
+  if (isCross(category, sub)) return "";
   const m = Number(metres) || 0;
   const min = Number(minutes) || 0;
   const amount =
@@ -148,6 +150,9 @@ function autoTitle(category: string, minutes: string, metres: string, zone: stri
   if (zoneLabel) return [kind, zoneLabel].join(" ");
   return subLabel || kind;
 }
+/* Other, Cross training (owner, 2026-12-07: "people need to write there what
+   they did"): the name is required and typed by hand, on a flex day too. */
+const isCross = (category: string, sub: string | null) => category === "other" && sub === "cross";
 const subLabelOf = (category: string, sub: string) =>
   subOptions[category as keyof typeof subOptions]?.find((o) => o.key === sub)?.label ??
   [...extraOptions, ...flexOptions].find((o) => o.sub === sub && o.category === category && !subOptions[o.category])?.label;
@@ -262,6 +267,10 @@ export function LogEditor({
   const [category, setCategory] = useState<string>(start.category);
   // A new extra session names itself until the field is typed in (autoTitle).
   const [autoName, setAutoName] = useState(state.mode === "extra" && !existing && !start.title.trim());
+  // On a flex day, what the Cross training was (Log workout uses its name field).
+  const [did, setDid] = useState(
+    isFlex && keyOfActivity((restored ?? existing)?.wpActivity) === "cross" ? start.title : "",
+  );
   /* Zone and the sheet's choice under Type start from the saved log's activity
      (keyOfActivity), and from the first choice on a new one; undefined until
      tapped, so a tap that clears a zone stays cleared. */
@@ -345,6 +354,7 @@ export function LogEditor({
     clearPendingDraft(athleteId, slot);
     setRestored(null);
     setTitle(defaults.title);
+    setDid(isFlex && keyOfActivity(existing?.wpActivity) === "cross" ? defaults.title : "");
     setAutoName(state.mode === "extra" && !existing && !defaults.title.trim());
     setZone(null);
     setCategory(defaults.category);
@@ -616,7 +626,8 @@ export function LogEditor({
     category === c &&
     (own ? sub === own : !options.some((o) => o.category === c && o.sub && o.sub === sub));
   /* The sheet's choices under the picked Type (Big boat or Small boats, the three
-     bikes, Miscellaneous cardio or Cross country ski), unless the chip already is one. */
+     bikes, Miscellaneous cardio, Cross country ski or Cross training), unless the
+     chip already is one. */
   const subRow = (options: readonly FlexOption[]) => {
     const chip = options.find((o) => typeOn(options, o.category, o.sub));
     if (!subList || chip?.sub) return null;
@@ -674,8 +685,10 @@ export function LogEditor({
   const shownTitle = autoName ? autoTitle(category, minutes, metres, zone, sub) : title;
   // Where the zone is asked (a workout of your own, or a flex day's), it is needed.
   const asksZone = (state.mode === "extra" || isFlex) && hasZone(category);
+  const flexCross = isFlex && isCross(category, sub);
   const valid =
     (state.mode === "plan" || shownTitle.trim().length > 0) &&
+    (!flexCross || did.trim().length > 0) &&
     (!asksZone || !!zone) &&
     (!needsPicture || hasPicture);
 
@@ -697,7 +710,9 @@ export function LogEditor({
     period: state.mode === "plan" ? state.period : null,
     dayKey: state.mode === "plan" ? state.dayKey : null,
     source: state.mode,
-    title: shownTitle.trim() || (state.mode === "plan" ? sessionLabel(state.session) : "Extra session"),
+    title: flexCross
+      ? did.trim()
+      : shownTitle.trim() || (state.mode === "plan" ? sessionLabel(state.session) : "Extra session"),
     category,
     minutes: minutes.trim() ? Number(minutes) : null,
     // A row that isn't asked isn't kept (weights has no metres, water no split,
@@ -925,6 +940,14 @@ export function LogEditor({
                   {typeGrid(flexCategories)}
                   {hasZone(category) && zoneRow}
                   {subRow(flexCategories)}
+                  {flexCross && (
+                    <input
+                      value={did}
+                      onChange={(e) => setDid(e.target.value)}
+                      aria-label="What did you do?"
+                      className={`${inputCls} mt-2`}
+                    />
+                  )}
                 </>
               )}
             </>

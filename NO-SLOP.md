@@ -290,6 +290,13 @@ own words, the date. Newest at the bottom of each part.
     workout's screen (`photo_path_2`, `db/varsity_log_photo_2_2026-12-07.sql`, applied).
     (2026-12-07: "next we need to do that people can upload 2 pictures of erg normal way not the
     ai".)
+    Other opens a third choice, Cross training, after Cross country ski. Its name is never built
+    for you: What did you do? stays empty until you write what you did (on a flex day a box under
+    the choices), and Save waits for it. It counts as Marco's rules say, 1 a minute with heart rate
+    inside the week's first 200 cross-training minutes, nothing past them ("Over 200 min")
+    (`db/varsity_winter_cross_2026-12-07.sql`, applied). (2026-12-07: "make it so in other you can
+    log cross training which is the 200mins a week i think or whats in the rules and people need to
+    write there what they did".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would

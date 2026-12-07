@@ -27,6 +27,9 @@
     - photo of the week, 75 points to the one the captain picks
     - physical therapy 50 a session, logged only while your status is Injured
       (owner, 2026-12-07)
+    - Cross training under Other, written in by hand, counts only inside those
+      200 min: 1 a minute while they last, nothing past them (owner, 2026-12-07:
+      "cross training which is the 200mins a week i think or whats in the rules")
 */
 
 export type WpType = "erg" | "water" | "weights" | "run" | "bike" | "other" | "pt";
@@ -194,6 +197,7 @@ export const defaultActivities = (): WpActivity[] => [
   act("run", "Run", "run", "#c084fc", 0.75, "min", { hr: true }),
   act("ski", "Cross country ski", "other", "#0891b2", 0.5, "min", { hr: true }),
   act("other", "Miscellaneous cardio", "other", "#676d76", 0.1, "min", { hr: true }),
+  act("cross", "Cross training", "other", "#4f46e5", 1, "min", { hr: true }),
   act("weights", "Weights", "weights", "#ff00ff", 50, "session", { most: 3, short: 60, dayMost: 1, cardio: false }),
   act("core", "Core", "weights", "#16a34a", 10, "session", { cday: 60, dayMost: 1, cardio: false }),
   act("stretch", "Stretching", "weights", "#0d9488", 10, "session", { short: 10, cday: 60, dayMost: 1, cardio: false }),
@@ -381,11 +385,15 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
     if (ok) {
       if (a.per === "min") {
         const m = l.minutes ?? 0;
-        if (L.cross.on && a.hr && a.points < 1) {
+        // Cross training itself counts only inside the week's cross-training minutes.
+        const crossOnly = a.key === "cross";
+        if (L.cross.on && a.hr && (a.points < 1 || crossOnly)) {
           const take = Math.min(m, Math.max(0, L.cross.v - cross));
           cross += take;
-          s.pts = take + (m - take) * a.points;
-          if (take > 0) s.tags.push({ label: "1:1", bad: false });
+          s.pts = take + (m - take) * (crossOnly ? 0 : a.points);
+          if (crossOnly) {
+            if (take < m) s.tags.push({ label: `Over ${fmtPoints(L.cross.v)} min`, bad: take === 0 });
+          } else if (take > 0) s.tags.push({ label: "1:1", bad: false });
         } else s.pts = m * a.points;
       } else if (a.per === "km") s.pts = ((l.metres ?? 0) / 1000) * a.points;
       else s.pts = a.points;
@@ -512,11 +520,12 @@ export const classOfTeamYear = (teamYear: string) =>
 /* ── words ── */
 export const perWord = (p: WpPer) => (p === "min" ? "a minute" : p === "km" ? "a km" : "a session");
 export const activityDetail = (a: WpActivity) => `${fmtNum(a.points)} ${perWord(a.per)}`;
-export const activityRules = (a: WpActivity, acts: WpActivity[] = []) => {
+export const activityRules = (a: WpActivity, acts: WpActivity[] = [], lim?: WpLimits) => {
   const r: string[] = [];
   // Physical therapy is logged only while the Profile's status is Injured.
   if (a.type === "pt") r.push("Injured only");
   if (a.hr) r.push("Heart rate");
+  if (a.key === "cross" && lim?.cross.on) r.push(`${fmtPoints(lim.cross.v)} min a week`);
   if (a.dayMost) r.push(`${a.dayMost} a day`);
   if (a.most) {
     const over = a.over ? acts.find((x) => x.id === a.over) : undefined;

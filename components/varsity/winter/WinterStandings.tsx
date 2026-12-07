@@ -400,7 +400,7 @@ export default function WinterStandings() {
         <div className="flex flex-col gap-4">
           <Group title="Points">
             {P.acts.map((a) => {
-              const r = activityRules(a, P.acts);
+              const r = activityRules(a, P.acts, P.lim);
               return (
                 <div key={a.id} className="flex min-h-[50px] items-center gap-3 px-4 py-2">
                   <Dot color={a.color} />
