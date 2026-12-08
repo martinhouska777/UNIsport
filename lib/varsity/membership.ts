@@ -34,6 +34,11 @@ export const can = {
   // the invites, but is still a peer on the squad. The database enforces the
   // same split in db/varsity_coach_reads.sql; this only hides the door.
   readTraining: (r: VarsityRole) => r === "coach",
+  // The console's Team statistics: everyone's logged workouts added up. The
+  // captain gets them too (owner, 2026-12-07: "i looked at capitain console
+  // and there are no workouts under team statistics"); the database already
+  // lets a teammate read the logs of anyone who shows their calendar.
+  readTeamStats: (r: VarsityRole) => r === "coach" || r === "captain",
 };
 
 // True if this person may open the Coach Console at all (in any form).

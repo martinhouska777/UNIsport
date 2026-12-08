@@ -215,10 +215,10 @@ export default function TeamStatsScreen({ onClose }: { onClose: () => void }) {
   const { membership } = useMembership();
   const teamId = membership?.teamId ?? null;
   const role = membership?.role ?? null;
-  /* Only a coach may read the squad. Anyone else is not "still loading" and
+  /* Only the coach and the captain read the team (can.readTeamStats). Anyone else is not "still loading" and
      must not be parked on a spinner, so this is DERIVED rather than written
      into state from inside the effect. */
-  const canRead = !!teamId && !!role && can.readTraining(role);
+  const canRead = !!teamId && !!role && can.readTeamStats(role);
   useEffect(() => {
     if (!canRead || !teamId) return;
     let active = true;
@@ -324,7 +324,7 @@ export default function TeamStatsScreen({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  /* What the screen actually reads: nothing at all unless this is a coach. */
+  /* What the screen actually reads: nothing at all unless this is the coach or the captain. */
   const squadLogs = canRead ? logs : NO_LOGS;
   const loading = lineups === null || squadLogs === null || missing.length > 0 || !!gapFrom;
   const buckets: TeamBucket[] = useMemo(

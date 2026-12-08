@@ -155,14 +155,18 @@ function weekMinutes(logs: LogEntry[], span: Span): { minutes: number; days: num
 }
 
 /* The kinds of training that get their own "time on" cell, boat first. */
-const TIME_CATEGORIES = ["water", "erg", "weights", "run", "bike", "other"] as const;
+// Core, Stretching and Physical therapy are kinds of their own, never Weights.
+const TIME_CATEGORIES = ["water", "erg", "weights", "core", "stretch", "run", "bike", "other", "pt"] as const;
 const TIME_LABEL: Record<(typeof TIME_CATEGORIES)[number], string> = {
   water: "Time on water",
   erg: "Time on erg",
   weights: "Weights",
+  core: "Core",
+  stretch: "Stretching",
   run: "Run",
   bike: "Bike",
   other: "Other",
+  pt: "Physical therapy",
 };
 
 /**

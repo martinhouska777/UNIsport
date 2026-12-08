@@ -91,16 +91,17 @@ const isRowed = (l: LogEntry) => rowingCategories.has(l.category ?? "");
   a hook so the roster rows below are ordered by the very same numbers — a
   screen that fetched twice could show a total its own rows disagree with.
 
-  COACH ONLY, the same as the full screen: a squad's logs are readable by
-  their coach (db/varsity_coach_reads.sql) and by nobody else, so anyone else
-  gets no figures rather than a wrong zero.
+  THE COACH AND THE CAPTAIN, the same as the full screen (can.readTeamStats):
+  the coach reads the team's logs (db/varsity_coach_reads.sql) and a captain
+  reads them as a teammate does. Anyone else gets no figures rather than a
+  wrong zero.
 */
 export function useTeamWeek(on = true): TeamWeek {
   const [start, setStart] = useState(() => weekStart(new Date()));
   const { membership } = useMembership();
   const teamId = membership?.teamId ?? null;
   const role = membership?.role ?? null;
-  const canRead = on && !!teamId && !!role && can.readTraining(role);
+  const canRead = on && !!teamId && !!role && can.readTeamStats(role);
   /* The week that has been added up, and WHICH week it was. Holding the two
      together is what says "still loading" — a flag set from inside the effect
      is the cascading render the hook lint rule exists to stop, and it would

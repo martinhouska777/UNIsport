@@ -311,7 +311,8 @@ own words, the date. Newest at the bottom of each part.
     the Rules and prizes say "60 cardio or physical therapy that day". Core and Stretching are kinds
     of their own, never Weights: their own name and colour in the calendar, the day's list, a
     teammate's Workouts, the Log tab, the workout's screen and Compare, and their own rows in
-    Training mix and the statistics. A log saved under a hand-added activity (the live event's own
+    Training mix and under Time per person in the statistics, yours and the team's, with Physical
+    therapy beside them. A log saved under a hand-added activity (the live event's own
     "Erg UT1" or "Stretching") is stored as the sheet's activity, so it counts and shows as that
     (`db/varsity_logs_wp_key_2026-12-07.sql`, applied). (2026-12-07: "make it so stretching and core
     counts when the person did 50 mins physical therapy", "when you log core and stretching on
@@ -374,6 +375,11 @@ own words, the date. Newest at the bottom of each part.
     2026-10-01: "don't put the progress bars anywhere, it's for coaches so make it simple".)
 24. **Walks and tours explain only what isn't obvious.** Coaches get the how of a workflow, not
     every button. (2026-10-04: "nepotřebujeme vysvětlovat každý button".)
+    The captain's console reads the team like the coach's: Team statistics, the week on the Team
+    tab and its Full statistics, add up every workout the team logged (Log workout, the plan, the
+    scan) for the captain too, never a dash because the reader is a captain. (2026-12-07: "i looked at
+    capitain console and there are no workouts under team statistics can you count there the stuff
+    we upload like from log workout".)
 
 ## Marketing, social and video
 
