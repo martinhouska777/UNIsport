@@ -5,7 +5,7 @@
   2026-11-08: the points come from logging and the calendar). Your own days
   only, inside the event, when you are on one of its teams. The day is scored
   with its week, because the weekly limits (3 weights, 2 hard workouts, the
-  first 150 min at 1:1) depend on the days before it.
+  200 min of cross training) depend on the days before it.
 */
 import { useEffect, useState } from "react";
 import { useAppState } from "@/components/AppState";

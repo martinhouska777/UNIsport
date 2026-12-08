@@ -306,6 +306,10 @@ own words, the date. Newest at the bottom of each part.
     (`db/varsity_winter_cross_2026-12-07.sql`, applied). (2026-12-07: "make it so in other you can
     log cross training which is the 200mins a week i think or whats in the rules and people need to
     write there what they did".)
+    Those 200 minutes are Cross training's alone: a run, a bike, a cross country ski or
+    miscellaneous cardio always gets its table points (0.75, 0.75, 0.3, 0.5, 0.1 a minute), never
+    1:1. (2026-12-08: "cross training is only when people click other and cross training then it
+    gets the 1:1 until they run out of the 200 mins", "everything has their points".)
     A session logged straight from the coach's plan counts in winter points like any other. A flex
     day opens with no Type picked (Run used to be, and a plan UT1 went in as a run with no minutes,
     0 points), and its Minutes come from the plan when the plan names one amount ("3x15' UT1" is

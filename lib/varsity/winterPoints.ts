@@ -19,7 +19,7 @@
     - one UT1 a week at 1.5 a minute, any more count as UT2
     - weights 50, 3 a week, 60 min or more
     - core and stretching 10, 1 a day, only after 60 points of cardio
-    - 2 hard workouts a week; the first 200 min of cross-training at 1:1
+    - 2 hard workouts a week
     - a daily cap of 150, the best 6 days count
     - a full week (6 days of 60 cardio and 1 hard workout) is x1.2
     - a team's week is its top 4; a class drops its worst 2 and averages,
@@ -393,15 +393,16 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
     if (ok) {
       if (a.per === "min") {
         const m = l.minutes ?? 0;
-        // Cross training itself counts only inside the week's cross-training minutes.
-        const crossOnly = a.key === "cross";
-        if (L.cross.on && a.hr && (a.points < 1 || crossOnly)) {
+        // The week's cross-training minutes are Cross training's alone: 1 a
+        // minute while they last, nothing past them. A run, a bike, a ski or
+        // miscellaneous cardio always scores its table points (owner,
+        // 2026-12-08: "everything has their points and people have 200 mins on
+        // cross training per week that they can take from").
+        if (L.cross.on && a.key === "cross") {
           const take = Math.min(m, Math.max(0, L.cross.v - cross));
           cross += take;
-          s.pts = take + (m - take) * (crossOnly ? 0 : a.points);
-          if (crossOnly) {
-            if (take < m) s.tags.push({ label: `Over ${fmtPoints(L.cross.v)} min`, bad: take === 0 });
-          } else if (take > 0) s.tags.push({ label: "1:1", bad: false });
+          s.pts = take * a.points;
+          if (take < m) s.tags.push({ label: `Over ${fmtPoints(L.cross.v)} min`, bad: take === 0 });
         } else s.pts = m * a.points;
       } else if (a.per === "km") s.pts = ((l.metres ?? 0) / 1000) * a.points;
       else s.pts = a.points;
