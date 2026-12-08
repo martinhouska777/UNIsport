@@ -18,6 +18,7 @@ import {
   buildWeeks,
   categoryMeta,
   intensityMeta,
+  ownKindOf,
   parseDate,
   parseSessionKey,
   sessionKey,
@@ -78,9 +79,11 @@ export function kindOf(s: Session): SessionKind {
   caller falls back to the category's own colour.
 */
 export function logKindOf(
-  l: { category: string | null; intensity?: string | null },
+  l: { category: string | null; intensity?: string | null; wpActivity?: string | null },
   planned?: Session,
 ): SessionKind | null {
+  // Core and Stretching have colours of their own (coachPlan → logKindMeta).
+  if (ownKindOf(l) && (!planned || planned.category === "flex")) return null;
   if (planned) return kindOf(planned);
   if (l.intensity === "hard") return "hard";
   if (l.intensity === "UT1") return "ut1";

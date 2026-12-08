@@ -31,6 +31,8 @@ import { kindColor } from "@/lib/varsity/home";
 import {
   sessionLabel,
   logCategoryMeta,
+  logKindMeta,
+  ownKindOf,
   logFieldsFor,
   flexOptions,
   extraOptions,
@@ -708,7 +710,9 @@ export function LogEditor({
         ? sheetKey(category, state.session.intensity ?? null, null)
         : null;
   const keyed = wpKey ? wpActs.find((a) => keyOfActivity(a.id, wp?.acts) === wpKey) : undefined;
-  const wpPick = keyed ?? wpActs.find((a) => a.id === wpAct) ?? wpActs[0] ?? null;
+  // A saved log keeps the sheet's key ("ut1"), the event may hold it under its own id.
+  const wpPick =
+    keyed ?? wpActs.find((a) => a.id === wpAct || keyOfActivity(a.id, wp?.acts) === wpAct) ?? wpActs[0] ?? null;
   const askCountsAs = wpActs.length > 1 && !keyed;
   // What the points are counted from is needed to save: the minutes, or the
   // metres on the water, so a session never goes in at 0 for a blank box.
@@ -1378,7 +1382,8 @@ function OffRow({ session, period, color }: { session: Session; period: string; 
 }
 
 function ExtraRow({ log, onEdit }: { log: LogEntry; onEdit: () => void }) {
-  const meta = catMeta[log.category ?? "other"] ?? catMeta.other;
+  // Core and Stretching by their own names and colours, never Weights.
+  const meta = logKindMeta(log);
   // Its zone's colour when it has one (UT2 green), like the plan's sessions.
   const k = logKindOf(log);
   const color = k ? kindColor[k] : meta.color;
@@ -1395,8 +1400,8 @@ function ExtraRow({ log, onEdit }: { log: LogEntry; onEdit: () => void }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[15px] font-semibold leading-snug text-text">{log.title}</span>
-          {/* "45' Physical therapy" already says it, so no tag beside it. */}
-          {!(log.category === "pt" && log.title.toLowerCase().includes(meta.label.toLowerCase())) && (
+          {/* "45' Physical therapy" or "10' Core" already says it, so no tag beside it. */}
+          {!((log.category === "pt" || ownKindOf(log)) && log.title.toLowerCase().includes(meta.label.toLowerCase())) && (
             <KindTag label={meta.label} color={kindMark(color)} />
           )}
         </div>

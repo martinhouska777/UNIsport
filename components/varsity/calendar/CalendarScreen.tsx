@@ -62,8 +62,10 @@ import { fetchPlan } from "@/lib/varsity/planStore";
 import { logKindOf } from "@/lib/varsity/athleteHome";
 import { kindBar, kindBlock, kindColor, kindLegend } from "@/lib/varsity/home";
 import {
+  logKindKey,
   logLabel,
   logLabelParts,
+  ownKindOf,
   sessionPieces,
   toISO,
   type Session,
@@ -115,7 +117,10 @@ const logColor = (l: LogEntry, planned: Session | undefined) => {
   // A session logged with a zone is that zone's colour, like the plan's
   // (owner, 2026-12-05: "bike is grey it should be green if its ut 2").
   const k = logKindOf(l, planned);
-  return k ? kindColor[k] : (logCategoryColor[l.category ?? "other"] ?? "var(--faint)");
+  if (k) return kindColor[k];
+  // Core and Stretching in their own colours, never the Weights one.
+  const own = ownKindOf(l);
+  return own ? own.color! : (logCategoryColor[l.category ?? "other"] ?? "var(--faint)");
 };
 
 /*
@@ -135,7 +140,9 @@ const NEUTRAL_BLOCK = { background: "var(--faint)", color: "var(--background)" }
 
 function blockStyle(l: LogEntry, planned: Session | undefined) {
   const k = logKindOf(l, planned);
-  return k ? kindBlock(k) : NEUTRAL_BLOCK;
+  if (k) return kindBlock(k);
+  const own = ownKindOf(l);
+  return own ? { ...kindBlock("weights"), background: `color-mix(in oklab, ${own.color} 92%, transparent)` } : NEUTRAL_BLOCK;
 }
 
 /*
@@ -473,7 +480,8 @@ export default function CalendarScreen({
   const monthCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const l of logs) {
-      const c = l.category ?? "other";
+      // Core and Stretching are not Weights.
+      const c = logKindKey(l);
       counts[c] = (counts[c] ?? 0) + 1;
     }
     return counts;

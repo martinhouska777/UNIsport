@@ -39,7 +39,7 @@
   out, honouring the athlete's km/mi setting.
 */
 import type { LogEntry } from "@/lib/varsity/logStore";
-import type { SessionMap } from "@/lib/varsity/coachPlan";
+import { logKindKey, ownKindOf, type SessionMap } from "@/lib/varsity/coachPlan";
 import { plannedMetres } from "@/lib/varsity/plannedDistance";
 import { formatDistance, formatDuration, type Units } from "@/lib/varsity/units";
 import { rowingCategories, logCategoryColor, logCategoryLabel } from "@/lib/varsity/athleteProfile";
@@ -257,7 +257,8 @@ export function rowingReport(
   */
   const timeOn = TIME_CATEGORIES.map((cat) => ({
     cat,
-    minutes: sum(training.filter((l) => (l.category ?? "other") === cat).map((l) => l.minutes ?? 0)),
+    // Weights without Core and Stretching, which are kinds of their own.
+    minutes: sum(training.filter((l) => logKindKey(l) === cat).map((l) => l.minutes ?? 0)),
   })).filter((c) => c.minutes > 0);
 
   /*
@@ -500,24 +501,25 @@ export function bucketDetail(logs: LogEntry[], units: Units): BucketDetail {
     const bits: string[] = [];
     if ((l.minutes ?? 0) > 0) bits.push(formatDuration(Math.round(l.minutes!)));
     if ((l.metres ?? 0) > 0) bits.push(formatDistance(l.metres!, units.distance));
-    const cat = l.category && logCategoryColor[l.category] ? l.category : "other";
     return {
       key: l.id,
       title: l.title || (l.category ?? "Session"),
       sub: bits.join(GAP),
-      color: logCategoryColor[cat],
+      color: ownKindOf(l)?.color ?? logCategoryColor[l.category && logCategoryColor[l.category] ? l.category : "other"],
     };
   });
+  // Core and Stretching are kinds of their own, never part of Weights.
   const cats = new Map<string, LogEntry[]>();
   for (const l of training) {
-    const key = l.category && logCategoryLabel[l.category] ? l.category : "other";
+    const own = logKindKey(l);
+    const key = own === "core" || own === "stretch" || (l.category && logCategoryLabel[l.category]) ? own : "other";
     cats.set(key, [...(cats.get(key) ?? []), l]);
   }
   const byCategory = [...cats.entries()]
     .map(([key, ls]) => ({
       key,
-      label: logCategoryLabel[key],
-      color: logCategoryColor[key],
+      label: ownKindOf(ls[0])?.label ?? logCategoryLabel[key],
+      color: ownKindOf(ls[0])?.color ?? logCategoryColor[key],
       sessions: ls.length,
       metres: sum(ls.map((l) => l.metres ?? 0)),
       minutes: sum(ls.map((l) => l.minutes ?? 0)),

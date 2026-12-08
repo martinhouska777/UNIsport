@@ -32,7 +32,7 @@
 */
 import type { LogEntry } from "./logStore";
 import type { SessionMap } from "./coachPlan";
-import { parseSessionKey } from "./coachPlan";
+import { logKindKey, parseSessionKey } from "./coachPlan";
 import { formatDistance, formatDuration, metresToUnit, type Units } from "./units";
 import { plannedMetres } from "./plannedDistance";
 import { rowingCategories } from "./athleteProfile";
@@ -170,7 +170,8 @@ export function squadPeople(
     const measured = rowed.filter((l) => (l.metres ?? 0) > 0);
     const byCategory: Record<string, number> = {};
     for (const l of training) {
-      const k = l.category ?? "other";
+      // Weights without Core and Stretching, which are kinds of their own.
+      const k = logKindKey(l);
       byCategory[k] = (byCategory[k] ?? 0) + (l.minutes ?? 0);
     }
     out.push({

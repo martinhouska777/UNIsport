@@ -20,7 +20,7 @@
   shares as well, so the bars still add up to the whole.
 */
 import type { LogEntry } from "@/lib/varsity/logStore";
-import type { SessionMap } from "@/lib/varsity/coachPlan";
+import { ownKindOf, type SessionMap } from "@/lib/varsity/coachPlan";
 import { logCategoryColor, logCategoryLabel } from "@/lib/varsity/athleteProfile";
 import { kindOf } from "@/lib/varsity/athleteHome";
 import { kindColor, kindLegend } from "@/lib/varsity/home";
@@ -59,6 +59,9 @@ function entryOf(l: LogEntry, plan: SessionMap): Entry | null {
     const legend = kindLegend.find((x) => x.kind === kind);
     if (legend) return { key: kind, label: legend.label, color: kindColor[kind] };
   }
+  // Core and Stretching are rows of their own, never part of Weights.
+  const own = ownKindOf(l);
+  if (own) return { key: own.sub!, label: own.label!, color: own.color! };
   if (l.category === "weights") return { key: "weights", label: "Weights", color: kindColor.weights };
   // The calendar legend's own colours, so a run is the same colour in both.
   const cat = l.category ?? "other";

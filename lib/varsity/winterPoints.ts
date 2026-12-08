@@ -26,7 +26,9 @@
       and a cox counts for the class only above 2 of its rowers
     - photo of the week, 75 points to the one the captain picks
     - physical therapy 50 a session, logged only while your status is Injured
-      (owner, 2026-12-07)
+      (owner, 2026-12-07); a day with it counts core and stretching as if the
+      60 cardio were done (owner, 2026-12-07: "make it so stretching and core
+      counts when the person did 50 mins physical therapy")
     - Cross training under Other, written in by hand, counts only inside those
       200 min: 1 a minute while they last, nothing past them (owner, 2026-12-07:
       "cross training which is the 200mins a week i think or whats in the rules")
@@ -408,8 +410,10 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
   }
   for (const day of days) {
     day.cardio = sum(day.sessions.filter((s) => s.act.cardio).map((s) => s.pts));
+    // Physical therapy that day stands in for the cardio core and stretching ask.
+    const therapy = day.sessions.some((s) => s.act.type === "pt" && s.pts > 0);
     for (const s of day.sessions) {
-      if (s.act.cday && s.pts > 0 && day.cardio < s.act.cday) {
+      if (s.act.cday && s.pts > 0 && day.cardio < s.act.cday && !therapy) {
         s.pts = 0;
         s.tags.push({ label: `Under ${s.act.cday} cardio`, bad: true });
       }
@@ -538,7 +542,7 @@ export const activityRules = (a: WpActivity, acts: WpActivity[] = [], lim?: WpLi
     r.push(over ? `${a.most} a week, then ${over.name}` : `${a.most} a week`);
   }
   if (a.short) r.push(`${a.short} min or more`);
-  if (a.cday) r.push(`${a.cday} cardio that day`);
+  if (a.cday) r.push(`${a.cday} cardio${acts.some((x) => x.type === "pt") ? " or physical therapy" : ""} that day`);
   return r.join(", ");
 };
 

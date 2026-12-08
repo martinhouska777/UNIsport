@@ -34,7 +34,7 @@ import { fetchLogsInRange, type LogEntry } from "@/lib/varsity/logStore";
 import { prefetchLogPhotos } from "@/lib/varsity/ergPhotos";
 import { logToWp } from "@/lib/varsity/winterPointsStore";
 import { loggedLine } from "@/lib/varsity/loggedLine";
-import { logCategoryMeta, type LogCategory } from "@/lib/varsity/coachPlan";
+import { logKindMeta } from "@/lib/varsity/coachPlan";
 import { markColor } from "@/lib/colorMarks";
 import {
   addDays,
@@ -54,7 +54,7 @@ const WEEKS_BACK = 8;
 const colorOfLog = (l: LogEntry) => {
   // Its zone's colour when it has one (UT2 green), else its kind's.
   const k = logKindOf(l);
-  const meta = logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
+  const meta = logKindMeta(l);
   const c = k ? kindColor[k] : meta.color;
   return markColor(c) ?? c;
 };
@@ -154,7 +154,8 @@ export default function TeammateWorkoutsWindow({
                     )}
                   </div>
                   {dayLogs.map((l) => {
-                    const meta = logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
+                    // Core and Stretching by their own names, never Weights.
+                    const meta = logKindMeta(l);
                     const color = colorOfLog(l);
                     const s = points.bySession.get(l.id);
                     const line = loggedLine(l);

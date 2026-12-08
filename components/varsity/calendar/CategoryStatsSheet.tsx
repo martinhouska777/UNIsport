@@ -34,6 +34,7 @@
 import Sheet from "@/components/varsity/Sheet";
 import { type LogEntry } from "@/lib/varsity/logStore";
 import { logCategoryLabel } from "@/lib/varsity/athleteProfile";
+import { logKindKey } from "@/lib/varsity/coachPlan";
 import { formatDistance, formatDuration, type Units } from "@/lib/varsity/units";
 
 /* One figure: its label on top, the number under it. */
@@ -73,7 +74,8 @@ export default function CategoryStatsSheet({
   units: Units;
   onClose: () => void;
 }) {
-  const mine = logs.filter((l) => (l.category ?? "other") === category);
+  // Weights without Core and Stretching, which are kinds of their own.
+  const mine = logs.filter((l) => logKindKey(l) === category);
 
   const sessions = mine.length;
   const minutes = mine.reduce((sum, l) => sum + (l.minutes ?? 0), 0);

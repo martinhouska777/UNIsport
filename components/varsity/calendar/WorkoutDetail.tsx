@@ -28,7 +28,7 @@ import { logPhotoUrl, logPhotoUrlAgain } from "@/lib/varsity/ergPhotos";
 import { ergNote, ergPiece, type ErgPiece } from "@/lib/varsity/ergLog";
 import { formatMetrics } from "@/lib/varsity/logParse";
 import { logCategoryLabel } from "@/lib/varsity/athleteProfile";
-import { logFieldsFor } from "@/lib/varsity/coachPlan";
+import { logFieldsFor, logKindKey, ownKindOf } from "@/lib/varsity/coachPlan";
 import { IconArrowLeft, IconClock, IconChevronDown, IconChevronRight, IconPencil } from "@/components/icons";
 import { markColor } from "@/lib/colorMarks";
 
@@ -180,7 +180,8 @@ export default function WorkoutDetail({
 
   const cat = current.category ?? "other";
   const color = colorOf(current);
-  const catLabel = logCategoryLabel[cat] ?? "Other";
+  // Core and Stretching say so, never Weights.
+  const catLabel = ownKindOf(current)?.label ?? logCategoryLabel[cat] ?? "Other";
   const dateLabel = new Date(`${current.logDate}T00:00:00`).toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -218,8 +219,10 @@ export default function WorkoutDetail({
     }
   };
 
+  // A core session is compared with core, a lift with lifts, never the two mixed.
   const others = (similar ?? []).filter(
-    (l) => l.id !== current.id && (!piece || ergPiece(l)?.key === piece.key),
+    (l) =>
+      l.id !== current.id && logKindKey(l) === logKindKey(current) && (!piece || ergPiece(l)?.key === piece.key),
   );
   // What Compare is against: "5,000 m pieces", or "rowing sessions" off the erg.
   const compareWhat = piece ? `${piece.label} pieces` : `${catLabel.toLowerCase()} sessions`;

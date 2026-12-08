@@ -234,6 +234,29 @@ export const isOfType = (
   if (o.sub) return key === o.sub;
   return o.category !== "weights" || (key !== "core" && key !== "stretch");
 };
+/*
+  CORE AND STRETCHING ARE THEIR OWN KINDS (owner, 2026-12-07: "when you log core
+  and stretching on calendar it will show as core and stretching in calendar and
+  don't mix core and stretching into weights it's separate"). They are saved as
+  Weights, what the winter points sheet logs them as, and the log's activity
+  tells them apart: wherever a log is named, coloured or counted, it goes
+  through these. The database keeps the activity as the sheet's key
+  (db/varsity_logs_wp_key_2026-12-07.sql), so no event is needed to read it.
+*/
+export const ownKindOf = (l: { category: string | null; wpActivity?: string | null }): FlexOption | null => {
+  if (l.category !== "weights") return null;
+  const key = sheetKeyOf(l.wpActivity);
+  return key === "core" ? coreOption : key === "stretch" ? stretchOption : null;
+};
+/** What a log is counted under: "core", "stretch", or its category. */
+export const logKindKey = (l: { category: string | null; wpActivity?: string | null }): string =>
+  ownKindOf(l)?.sub ?? l.category ?? "other";
+/** A log's name and colour as a kind: Core and Stretching apart from Weights. */
+export const logKindMeta = (l: { category: string | null; wpActivity?: string | null }) => {
+  const own = ownKindOf(l);
+  if (own) return { label: own.label!, color: own.color! };
+  return logCategoryMeta[(l.category ?? "other") as LogCategory] ?? logCategoryMeta.other;
+};
 
 /* ── Intensities (Water + Erg only) ── */
 export type Intensity = "UT2" | "UT1" | "hard";
@@ -428,7 +451,7 @@ export function sessionLabel(s: Session): string {
   actually done is in the day sheet and the workout itself.
 */
 export function logLabel(
-  log: { title: string; category: string | null },
+  log: { title: string; category: string | null; wpActivity?: string | null },
   planned?: Session,
 ): string {
   const { kind, intensity } = logLabelParts(log, planned);
@@ -447,9 +470,12 @@ export function logLabel(
   the figure pushed to a third.
 */
 export function logLabelParts(
-  log: { title: string; category: string | null },
+  log: { title: string; category: string | null; wpActivity?: string | null },
   planned?: Session,
 ): { kind: string; intensity: string | null } {
+  // Core and Stretching are named as themselves, never Weights.
+  const own = ownKindOf(log);
+  if (own && (!planned || planned.category === "flex")) return { kind: own.label!, intensity: null };
   if (planned) {
     /*
       A FLEX DAY IS NAMED BY WHAT WAS ACTUALLY DONE.

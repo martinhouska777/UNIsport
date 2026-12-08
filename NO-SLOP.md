@@ -305,7 +305,18 @@ own words, the date. Newest at the bottom of each part.
     minute, Minutes carries the red star and Save waits for it (Metres on the water). A log saved
     before you joined a winter team counts as what you picked. (2026-12-07: "when they log it
     straight from the plan coaches did like ut 1 or ut 2 it counts toward points aswell now a person
-    did 45 mins ut 1 and it didn't log".)
+    did 45 mins ut 1 and it didn't log", "make it so person needs to press erg or bike from coaches
+    session you preset there run".)
+    A physical therapy session that day lets Core and Stretching count without the 60 cardio, and
+    the Rules and prizes say "60 cardio or physical therapy that day". Core and Stretching are kinds
+    of their own, never Weights: their own name and colour in the calendar, the day's list, a
+    teammate's Workouts, the Log tab, the workout's screen and Compare, and their own rows in
+    Training mix and the statistics. A log saved under a hand-added activity (the live event's own
+    "Erg UT1" or "Stretching") is stored as the sheet's activity, so it counts and shows as that
+    (`db/varsity_logs_wp_key_2026-12-07.sql`, applied). (2026-12-07: "make it so stretching and core
+    counts when the person did 50 mins physical therapy", "when you log core and stretching on
+    calendar it will show as core and stretching in calendar and don't mix core and stretching into
+    weights it's separate".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
