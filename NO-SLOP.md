@@ -214,7 +214,16 @@ own words, the date. Newest at the bottom of each part.
     What the 2026-12-05 erase was for is the 8x500m boards and the water results, not the plan.
     The 5k erg test of 28 Sep is back as the team's board, all 27 results, a rower who has joined
     since on their own account (`db/varsity_restore_5k_2026-12-05.sql`). (2026-12-05: "can you make
-    there the 5k we did do you still have the data it was end of september".) Home names no block: no "HUBC FALL 2026" and no "Week 10 of 15" over the week. A flex day
+    there the 5k we did do you still have the data it was end of september".) The other erg tests
+    on the HUBC sheets are boards too, each on the day it was rowed, year included: the 30'@20s of
+    26 Oct and 2 Nov 2026 under Erg, and the 6x500 (7 Mar 2026) and 2k (9 Mar 2026) of the year
+    before. Every rower on the team has them on their own account (the nicknames: Fark, Mike, Sam,
+    Richard, Jack Hk, Alexander Fretz, Jonathan cleugh, Teddy P), and anyone else's move onto their
+    account when they join with that name. They are only in Workouts: no session is switched to
+    Team board for them, so the calendar, the Log editor, winter points and the statistics are as
+    they were (`db/varsity_erg_tests_2026-12-08.sql`). (2026-12-08: "make sure the app doesnt crash
+    or that it would influence somethign else its just in workouts and log it to the dates of the
+    test with year aswell", "names are correct".) Home names no block: no "HUBC FALL 2026" and no "Week 10 of 15" over the week. A flex day
     the sheet colours green, yellow or red keeps that zone's colour. (2026-12-05: "put there the past
     real training and lineups there were in past weeks", "dont name the blocks though just when
     somebody click the calendar they will see it there".)

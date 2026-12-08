@@ -67,24 +67,42 @@ export type TeamWorkout = {
   screen), and Weights / Off (configCanBoard) — so a flag left behind on one
   by an older build can never raise a board. Every other session is on a
   board or not, Ranked or Everyone, by the coach, one session at a time.
+
+  A SESSION THE TEAM HAS RESULTS ON IS A BOARD TOO (owner, 2026-12-08: the erg
+  tests off the HUBC sheets, "its just in workouts"). The two 30'@20s of the
+  fall were put in from the sheets without switching their sessions to Team
+  board, because that switch also changes the Log editor for that day: an edit
+  of someone's own log would write over their sheet result. And those two
+  sessions are water on the plan but were rowed on the ergs, so a water
+  session whose results ALL came off an erg monitor is filed as an erg board
+  (db/varsity_erg_tests_2026-12-08.sql).
 */
 export function teamWorkouts(
   sessions: SessionMap,
   cfg: TrainingConfig,
   today = new Date(),
+  results: TeamResult[] = [],
 ): TeamWorkout[] {
   const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+  const byDay = new Map<string, TeamResult[]>();
+  for (const r of results) {
+    const list = byDay.get(r.dayKey);
+    if (list) list.push(r);
+    else byDay.set(r.dayKey, [r]);
+  }
   const out: TeamWorkout[] = [];
   for (const [dayKey, session] of Object.entries(sessions)) {
-    if (!session.teamWorkout || !configCanBoard(cfg, session.category)) continue;
+    const logged = byDay.get(dayKey);
+    if (!(session.teamWorkout || logged) || !configCanBoard(cfg, session.category)) continue;
     const parsed = parseSessionKey(dayKey);
     if (!parsed || parsed.date > endOfToday) continue;
+    const onErgs = onTheWater(session) && !!logged && logged.every((r) => !!r.monitor);
     out.push({
       dayKey,
       date: parsed.date,
       dateLabel: dayKeyLabel(dayKey),
       period: parsed.period,
-      session,
+      session: onErgs ? { ...session, category: "erg" } : session,
       // Every board is ranked, including one saved as "Everyone" before that
       // choice was taken away (coachPlan.ts, owner 2026-10-11).
       board: "ranked",

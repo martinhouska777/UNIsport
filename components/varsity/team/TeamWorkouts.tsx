@@ -81,7 +81,7 @@ import { useAppState } from "@/components/AppState";
 import { useMembership } from "@/components/varsity/useMembership";
 import WorkoutBoard from "@/components/varsity/team/WorkoutBoard";
 import { fetchPlan } from "@/lib/varsity/planStore";
-import { fetchResults, type TeamResult } from "@/lib/varsity/resultsStore";
+import { fetchTeamResults, type TeamResult } from "@/lib/varsity/resultsStore";
 import { onTheWater, teamWorkouts, type TeamWorkout } from "@/lib/varsity/teamBoard";
 import { sessionLabel, dayKeyLabel, parseSessionKey, type Session } from "@/lib/varsity/coachPlan";
 import { kindOf } from "@/lib/varsity/athleteHome";
@@ -256,13 +256,19 @@ export default function TeamWorkouts({ inConsole = false }: { inConsole?: boolea
       // Which types may carry a board is the coach's setting, so the plan is
       // read alongside the squad's config (the rowing default until it loads,
       // or for a squad that never opened Settings).
-      const [plan, cfg] = await Promise.all([fetchPlan(), fetchTrainingConfig(teamId)]);
-      const list = teamWorkouts(plan.sessions, cfg);
+      // The results come with the plan: a session the team has results on is a
+      // board even when it was never switched to Team board (teamBoard.ts).
+      const [plan, cfg, all] = await Promise.all([
+        fetchPlan(),
+        fetchTrainingConfig(teamId),
+        fetchTeamResults(teamId),
+      ]);
+      const list = teamWorkouts(plan.sessions, cfg, new Date(), all);
       if (!active) return;
       setPlanSessions(plan.sessions);
 
-      const rows = list.length ? await fetchResults(list.map((w) => w.dayKey)) : [];
-      if (!active) return;
+      const onBoard = new Set(list.map((w) => w.dayKey));
+      const rows = all.filter((r) => onBoard.has(r.dayKey));
 
       // The team's own flagged sessions and the results logged on them, nothing else.
       setWorkouts(list);

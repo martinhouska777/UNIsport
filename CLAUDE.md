@@ -84,6 +84,12 @@ A white-label university fitness PWA. These rules apply to EVERYTHING in this re
   signed-in person's team (`varsity_my_team()`); day keys are unique per team, you read only your
   team's rows and only your team's coach writes (`db/varsity_team_scope_2026-12-04.sql`, applied
   2026-12-04). An upsert on those tables conflicts on `team_id,day_key`, never `day_key` alone.
+- **Erg tests off the team's sheets** (2026-12-08): a session the team has results on is a board
+  on the Team tab even when it isn't switched to Team board, and a water session whose results
+  all came off an erg monitor is an erg board (`lib/varsity/teamBoard.ts`). Someone not on the
+  team yet has their sheet rows under a stand-in id starting `ae6c0000-`; joining, or setting that
+  name, moves them onto the account (`varsity_claim_sheet_results`,
+  `db/varsity_erg_tests_2026-12-08.sql`, applied 2026-12-08).
 - After a UI change, verify in a browser (the owner reviews visually), and keep the
   `text-base`/16px rule on inputs so phones don't auto-zoom.
 

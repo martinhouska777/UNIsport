@@ -164,6 +164,23 @@ export async function fetchResults(dayKeys: string[]): Promise<TeamResult[]> {
   return (data as Row[]).map(rowToResult);
 }
 
+/* ── Every result the team has, for the Team tab's list of boards ──
+     A session with results on it is a board (teamBoard.teamWorkouts), so the
+     list needs them before it knows which days to ask about. Kept to the
+     team being looked at: someone on two teams can read both. ── */
+export async function fetchTeamResults(teamId: string | null): Promise<TeamResult[]> {
+  if (!hasSupabaseEnv()) return loadLocal();
+  const supabase = createClient();
+  let query = supabase.from("varsity_results").select("*");
+  if (teamId) query = query.eq("team_id", teamId);
+  const { data, error } = await query;
+  if (error || !data) {
+    console.error("fetchTeamResults:", error?.message);
+    return [];
+  }
+  return (data as Row[]).map(rowToResult);
+}
+
 /* ── Every result ONE athlete has posted, newest first ──
      Powers the coach's athlete screen. varsity_results is a team board, so
      this needed no new permission — only a query nobody had written yet. ── */
