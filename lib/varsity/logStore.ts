@@ -37,6 +37,9 @@ export type LogEntry = {
      and on a table that predates db/varsity_winter_points.sql. */
   wpActivity?: string | null;
   heartRate?: boolean | null;
+  /* Logged 1:1, out of the week's 200 cross-training minutes (owner, 2026-12-09;
+     db/varsity_winter_one_to_one_2026-12-09.sql). */
+  wpOneToOne?: boolean | null;
   /* UT2, UT1 or "hard": the zone it was done at, so it is coloured like the
      plan's sessions (db/varsity_log_zone_2026-12-05.sql). Null when none. */
   intensity?: string | null;
@@ -91,6 +94,7 @@ type Row = {
   photo_path_2?: string | null; // absent until db/varsity_log_photo_2_2026-12-07.sql has run
   wp_activity?: string | null; // absent until db/varsity_winter_points.sql has run
   heart_rate?: boolean | null;
+  wp_one_to_one?: boolean | null;
   intensity?: string | null;
 };
 
@@ -111,6 +115,7 @@ const rowToEntry = (r: Row): LogEntry => ({
   photoPath2: r.photo_path_2 ?? null,
   wpActivity: r.wp_activity ?? null,
   heartRate: r.heart_rate ?? null,
+  wpOneToOne: r.wp_one_to_one ?? null,
   intensity: r.intensity ?? null,
 });
 
@@ -129,7 +134,9 @@ const draftToRow = (athleteId: string, d: LogDraft) => ({
   note: d.note,
   // Sent only when the Log screen showed winter points, so a save never names
   // a column the database doesn't have yet.
-  ...(d.wpActivity !== undefined ? { wp_activity: d.wpActivity, heart_rate: d.heartRate ?? null } : {}),
+  ...(d.wpActivity !== undefined
+    ? { wp_activity: d.wpActivity, heart_rate: d.heartRate ?? null, wp_one_to_one: d.wpOneToOne ?? null }
+    : {}),
   ...(d.intensity !== undefined ? { intensity: d.intensity } : {}),
 });
 

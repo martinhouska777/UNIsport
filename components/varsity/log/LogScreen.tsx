@@ -102,7 +102,23 @@ import DetailRow, { detailRowInput } from "@/components/ui/DetailRow";
 import { Toggle } from "@/components/onboarding/controls";
 import { useMembership } from "@/components/varsity/useMembership";
 import { useWinterConfig } from "@/components/varsity/winter/useWinter";
-import { activitiesOfType, inEvent, isoToday, isRunning, teamOf } from "@/lib/varsity/winterPoints";
+import {
+  activitiesOfType,
+  addDays,
+  canOneToOne,
+  crossColor,
+  crossLeft,
+  fmtPoints,
+  inEvent,
+  isoToday,
+  isRunning,
+  sessionPoints,
+  teamOf,
+  weekOf,
+  weekStart,
+  type WpLog,
+} from "@/lib/varsity/winterPoints";
+import { logToWp } from "@/lib/varsity/winterPointsStore";
 
 /* category → label + content color for the dot. Lives in the data layer
    (lib/varsity/coachPlan.ts) so no color literal sits in this component. */
@@ -331,6 +347,40 @@ export function LogEditor({
   // Watt bike and Road bike have no monitor the scan reads: a plain photo instead.
   const photoMode = category === "bike" && sub !== "berg" ? "add" : fields.photo;
   const [heartRate, setHeartRate] = useState<boolean>(existing?.heartRate ?? true);
+  /* LOGGED 1:1 (owner, 2026-12-09: "make each workout except rowing an option
+     to be logged as 1:1 aswell like the bike or run there will be option to log
+     1:1 and people will see how many from the 200 points per week they have
+     left", look C: "build c but put the 155 on right next to the 1:1"). A run, a
+     bike, a ski or miscellaneous cardio shows two tiles, itself and 1:1, each
+     with what it scores, and the 1:1 tile the week's cross-training minutes
+     still free. Nothing is picked for you: it opens on the activity itself. */
+  const [oneToOne, setOneToOne] = useState<boolean>((restored ?? existing)?.wpOneToOne ?? false);
+  // Your other sessions that week, for the minutes left (this one left out).
+  const wpWeekToday = isoToday();
+  const wpLive =
+    !!wp && isRunning(wp, wpWeekToday) && inEvent(wp, logDate, wpWeekToday) && !!teamOf(wp, athleteId);
+  const wpWeekFrom = wp && wpLive ? weekStart(wp, weekOf(wp, logDate)) : "";
+  const [weekLogs, setWeekLogs] = useState<{ from: string; logs: WpLog[] } | null>(null);
+  useEffect(() => {
+    if (!wpWeekFrom) return;
+    let active = true;
+    fetchLogsInRange(athleteId, wpWeekFrom, addDays(wpWeekFrom, 6)).then((logs) => {
+      if (active) setWeekLogs({ from: wpWeekFrom, logs: logs.map(logToWp) });
+    });
+    return () => {
+      active = false;
+    };
+  }, [athleteId, wpWeekFrom]);
+  const crossMinutesLeft =
+    wp && wpWeekFrom && weekLogs?.from === wpWeekFrom
+      ? crossLeft(
+          wp,
+          athleteId,
+          weekLogs.logs.filter((l) => l.id !== existing?.id),
+          logDate,
+          wpWeekToday,
+        )
+      : null;
   /* PHYSICAL THERAPY IS A TYPE ONLY WHILE YOUR STATUS IS INJURED (owner,
      2026-12-07: "the status for the people must be injured so normal people
      wont have the option to log it"), or on a log already saved as it. It goes
@@ -714,6 +764,13 @@ export function LogEditor({
   const wpPick =
     keyed ?? wpActs.find((a) => a.id === wpAct || keyOfActivity(a.id, wp?.acts) === wpAct) ?? wpActs[0] ?? null;
   const askCountsAs = wpActs.length > 1 && !keyed;
+  // 1:1, where the activity can be: shown once the week's minutes left are known.
+  const offerOneToOne = !!wp && canOneToOne(wpPick, wp.lim) && crossMinutesLeft !== null;
+  const oneToOneOn = offerOneToOne && oneToOne;
+  const wpPoints =
+    wp && wpPick && offerOneToOne ? sessionPoints(wp, wpPick, Number(minutes) || 0, crossMinutesLeft ?? 0) : null;
+  // 1:1 asks heart rate, the way Cross training does.
+  const askHeartRate = !!wpPick && (wpPick.hr || oneToOneOn);
   // What the points are counted from is needed to save: the minutes, or the
   // metres on the water, so a session never goes in at 0 for a blank box.
   const needMinutes = wpPick?.per === "min";
@@ -753,7 +810,7 @@ export function LogEditor({
     // Only while winter points shows here, so nothing else ever sends the columns.
     // Outside the event the sheet's choice is still kept, so the log reopens on it.
     ...(wpPick
-      ? { wpActivity: wpPick.id, heartRate: wpPick.hr ? heartRate : null }
+      ? { wpActivity: wpPick.id, heartRate: askHeartRate ? heartRate : null, wpOneToOne: oneToOneOn }
       : wpKey
         ? { wpActivity: wpKey, heartRate: null }
         : {}),
@@ -1164,7 +1221,7 @@ export function LogEditor({
               you are on one of its teams: which activity this session counts
               as, when its kind has more than one (Erg or Hard workout), and
               heart rate when the rules need it. */}
-          {wp && wpPick && (askCountsAs || wpPick.hr) && (
+          {wp && wpPick && (askCountsAs || askHeartRate || offerOneToOne) && (
             <>
               <div className={labelCls}>{wp.name}</div>
               <div className="overflow-hidden rounded-2xl border border-border bg-surface">
@@ -1189,10 +1246,47 @@ export function LogEditor({
                     </div>
                   </div>
                 )}
-                {wpPick.hr && (
+                {offerOneToOne && wpPoints && (
+                  <div
+                    className={`grid grid-cols-2 gap-2 p-3 ${askCountsAs ? "border-t border-border" : ""}`}
+                  >
+                    {[false, true].map((one) => {
+                      const on = one === oneToOneOn;
+                      const off = one && crossMinutesLeft === 0 && !oneToOne;
+                      return (
+                        <button
+                          key={String(one)}
+                          type="button"
+                          onClick={() => setOneToOne(one)}
+                          disabled={off}
+                          aria-pressed={on}
+                          className={`rounded-[14px] border px-3 py-2.5 text-left disabled:opacity-40 ${pick(on)}`}
+                        >
+                          <span className="flex items-center gap-1.5 text-[13px] font-semibold leading-tight">
+                            <Dot color={one ? crossColor(wp) : wpPick.color} />
+                            <span className="min-w-0">{one ? "1:1" : wpPick.name}</span>
+                            {one && (
+                              <span
+                                className="ml-auto whitespace-nowrap pl-1 text-[12px] font-semibold"
+                                style={{ color: markColor(crossColor(wp)) }}
+                              >
+                                {crossMinutesLeft} min left
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-1.5 block text-[24px] font-bold leading-none tabular-nums">
+                            {fmtPoints(one ? wpPoints.oneToOne : wpPoints.own)}
+                            <span className="ml-1 text-[11px] font-semibold">points</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {askHeartRate && (
                   <div
                     className={`flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2.5 ${
-                      askCountsAs ? "border-t border-border" : ""
+                      askCountsAs || offerOneToOne ? "border-t border-border" : ""
                     }`}
                   >
                     <span className="text-[15px] text-text">Heart rate</span>

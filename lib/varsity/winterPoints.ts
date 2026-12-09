@@ -32,6 +32,11 @@
     - Cross training under Other, written in by hand, counts only inside those
       200 min: 1 a minute while they last, nothing past them (owner, 2026-12-07:
       "cross training which is the 200mins a week i think or whats in the rules")
+    - a workout that isn't rowing (a run, a bike, a ski, miscellaneous cardio)
+      can be logged 1:1: its minutes come out of the same 200, 1 a minute with
+      heart rate, and past them the rest counts at its own points (owner,
+      2026-12-09: "make each workout except rowing an option to be logged as 1:1
+      aswell like the bike or run")
 */
 
 export type WpType = "erg" | "water" | "weights" | "run" | "bike" | "other" | "pt";
@@ -280,6 +285,22 @@ export type WpLog = {
   /** The activity id it was logged as; null = the first of its kind. */
   activity: string | null;
   heartRate: boolean | null;
+  /** Logged 1:1, out of the week's cross-training minutes. */
+  oneToOne?: boolean | null;
+};
+
+/* What can be logged 1:1: an activity counted by the minute that isn't rowing
+   (erg or water), nor Cross training itself, which is always 1:1. */
+export const canOneToOne = (a: WpActivity | null | undefined, lim: WpLimits) =>
+  !!a && lim.cross.on && a.per === "min" && a.cardio && a.key !== "cross" && a.type !== "erg" && a.type !== "water";
+/** What one cross-training minute is worth: Cross training's own points, else 1. */
+export const crossRate = (cfg: WinterPoints) => cfg.acts.find((x) => x.key === "cross")?.points ?? 1;
+/** 1:1's dot: Cross training's own colour (content colour, data). */
+export const crossColor = (cfg: WinterPoints) => cfg.acts.find((x) => x.key === "cross")?.color ?? "#4f46e5";
+/** A session's points either way, before the daily cap: as itself, and 1:1 with `left` minutes to take from. */
+export const sessionPoints = (cfg: WinterPoints, a: WpActivity, minutes: number, left: number) => {
+  const take = Math.min(minutes, Math.max(0, left));
+  return { own: minutes * a.points, oneToOne: take * crossRate(cfg) + (minutes - take) * a.points };
 };
 
 /** The activities a session of this kind can count as, in the setup's order. */
@@ -327,7 +348,16 @@ export type DayScore = {
   capped: boolean;
   counted: boolean;
 };
-export type WeekScore = { w: number; days: DayScore[]; base: number; mult: number; photo: number; total: number };
+/** `cross` = the cross-training minutes used this week (Cross training and 1:1). */
+export type WeekScore = {
+  w: number;
+  days: DayScore[];
+  base: number;
+  mult: number;
+  photo: number;
+  total: number;
+  cross: number;
+};
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
@@ -403,6 +433,15 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
           cross += take;
           s.pts = take * a.points;
           if (take < m) s.tags.push({ label: `Over ${fmtPoints(L.cross.v)} min`, bad: take === 0 });
+        } else if (l.oneToOne && canOneToOne(a, L)) {
+          // Logged 1:1: out of the same minutes, with heart rate; past them, or
+          // without heart rate, the rest at the activity's own points.
+          const take = l.heartRate ? Math.min(m, Math.max(0, L.cross.v - cross)) : 0;
+          cross += take;
+          s.pts = take * crossRate(cfg) + (m - take) * a.points;
+          s.tags.push({ label: "1:1", bad: false });
+          if (!l.heartRate) s.tags.push({ label: "No heart rate", bad: true });
+          else if (take < m) s.tags.push({ label: `Over ${fmtPoints(L.cross.v)} min`, bad: false });
         } else s.pts = m * a.points;
       } else if (a.per === "km") s.pts = ((l.metres ?? 0) / 1000) * a.points;
       else s.pts = a.points;
@@ -441,7 +480,15 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
     if (cd >= L.full.days && hw >= L.full.hard) mult = L.full.bonus;
   }
   const photo = L.photo.on && L.photo.winners[String(w)] === pid ? L.photo.v : 0;
-  return { w, days, base, mult, photo, total: base * mult + photo };
+  return { w, days, base, mult, photo, total: base * mult + photo, cross };
+}
+
+/** The week's cross-training minutes still free, from the person's other sessions that week. */
+export function crossLeft(cfg: WinterPoints, pid: string, others: WpLog[], date: string, today: string): number {
+  if (!cfg.lim.cross.on) return 0;
+  const w = weekOf(cfg, date);
+  if (w < 1 || w > nWeeks(cfg)) return cfg.lim.cross.v;
+  return Math.max(0, cfg.lim.cross.v - scoreWeek(cfg, pid, others, w, today).cross);
 }
 
 /* ── the standings ── */

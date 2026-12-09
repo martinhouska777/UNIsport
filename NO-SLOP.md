@@ -307,9 +307,20 @@ own words, the date. Newest at the bottom of each part.
     log cross training which is the 200mins a week i think or whats in the rules and people need to
     write there what they did".)
     Those 200 minutes are Cross training's alone: a run, a bike, a cross country ski or
-    miscellaneous cardio always gets its table points (0.75, 0.75, 0.3, 0.5, 0.1 a minute), never
-    1:1. (2026-12-08: "cross training is only when people click other and cross training then it
-    gets the 1:1 until they run out of the 200 mins", "everything has their points".)
+    miscellaneous cardio gets its table points (0.75, 0.75, 0.3, 0.5, 0.1 a minute), never 1:1 on
+    its own. (2026-12-08: "cross training is only when people click other and cross training then
+    it gets the 1:1 until they run out of the 200 mins", "everything has their points".)
+    But every workout that isn't rowing and counts by the minute (Run, the three bikes, Cross
+    country ski, Miscellaneous cardio) can be logged 1:1 when you pick it: under Winter points in
+    Log workout two tiles, the activity and 1:1, each with what it scores for the minutes typed,
+    the activity picked until you tap 1:1, and on the right of 1:1 the week's cross-training
+    minutes still left ("155 min left"). 1:1 takes from the same 200 as Cross training, with
+    heart rate; past them the rest counts at the activity's own points, and with none left the
+    1:1 tile is greyed (`wp_one_to_one`, `db/varsity_winter_one_to_one_2026-12-09.sql`, applied).
+    (2026-12-09: "make each workout except rowing an option to be logged as 1:1 aswell like the
+    bike or run there will be option to log 1:1 and people will see how many from the 200 points
+    per week they have left", then look C of four: "build c but put the 155 on right next to the
+    1:1".)
     A session logged straight from the coach's plan counts in winter points like any other. A flex
     day opens with no Type picked (Run used to be, and a plan UT1 went in as a run with no minutes,
     0 points), and its Minutes come from the plan when the plan names one amount ("3x15' UT1" is
