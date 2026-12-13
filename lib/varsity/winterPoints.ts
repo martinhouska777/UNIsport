@@ -21,7 +21,8 @@
     - core and stretching 10, 1 a day, only after 60 points of cardio
     - 2 hard workouts a week
     - a daily cap of 150, the best 6 days count
-    - a full week (6 days of 60 cardio and 1 hard workout) is x1.2
+    - a full week (6 days of 60 cardio and 1 hard workout) is x1.2; the hard
+      workout is an erg Hard workout, or a water session logged Hard
     - a team's week is its top 4; a class drops its worst 2 and averages,
       and a cox counts for the class only above 2 of its rowers
     - photo of the week, 75 points to the one the captain picks
@@ -287,6 +288,8 @@ export type WpLog = {
   heartRate: boolean | null;
   /** Logged 1:1, out of the week's cross-training minutes. */
   oneToOne?: boolean | null;
+  /** The zone picked in the log ("hard", "UT1", "UT2"). */
+  zone?: string | null;
 };
 
 /* What can be logged 1:1: an activity counted by the minute that isn't rowing
@@ -474,9 +477,12 @@ export function scoreWeek(cfg: WinterPoints, pid: string, logs: WpLog[], w: numb
   if (L.full.on) {
     const cd = days.filter((d) => d.cardio >= L.full.perDay).length;
     const hard = cfg.acts.find((a) => a.key === "hard");
-    const hw = hard
-      ? sum(days.map((d) => d.sessions.filter((s) => s.act === hard && s.pts > 0).length))
-      : L.full.hard;
+    // The week's hard workout is the Hard workout activity (an erg), or a water
+    // session logged with the zone Hard, which keeps its km points (owner,
+    // 2026-12-13: "hard workout is only erg", "water hard counts aswell").
+    const isHard = (s: SessionScore) =>
+      s.pts > 0 && (s.act === hard || (s.log.category === "water" && s.log.zone === "hard"));
+    const hw = hard ? sum(days.map((d) => d.sessions.filter(isHard).length)) : L.full.hard;
     if (cd >= L.full.days && hw >= L.full.hard) mult = L.full.bonus;
   }
   const photo = L.photo.on && L.photo.winners[String(w)] === pid ? L.photo.v : 0;

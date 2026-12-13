@@ -138,6 +138,7 @@ export const logToWp = (l: LogEntry): WpLog => ({
   activity: l.wpActivity ?? null,
   heartRate: l.heartRate ?? null,
   oneToOne: l.wpOneToOne ?? null,
+  zone: l.intensity ?? null,
 });
 
 type RpcLog = {
@@ -149,6 +150,7 @@ type RpcLog = {
   wp_activity: string | null;
   heart_rate: boolean | null;
   wp_one_to_one?: boolean | null;
+  intensity?: string | null;
 };
 
 /** Every teammate's sessions between two dates, by user id, oldest first. */
@@ -183,6 +185,7 @@ export async function fetchWinterLogs(
       activity: l.wp_activity,
       heartRate: l.heart_rate,
       oneToOne: l.wp_one_to_one ?? null,
+      zone: l.intensity ?? null,
     }));
   }
   return out;

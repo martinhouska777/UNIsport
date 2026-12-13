@@ -342,6 +342,11 @@ own words, the date. Newest at the bottom of each part.
     counts when the person did 50 mins physical therapy", "when you log core and stretching on
     calendar it will show as core and stretching in calendar and don't mix core and stretching into
     weights it's separate".)
+    The full week's x1.2 asks for one hard workout: the erg Hard workout, or a water session logged
+    with the zone Hard, which still scores its km; a hard run does not. The Hard workout itself stays
+    erg only (`db/varsity_winter_hard_zone_2026-12-13.sql`, applied). (2026-12-13: "why isnt the
+    multiplier working when sam woodgate has done 6 days at 150 points", "hard workout is only erg",
+    "water hard counts aswell".)
 21. **No features, stats or links nobody asked for.** No "Add to Home Screen" prompt either:
     UNIsport is going on the App Store. (2026-09-22: "we don't want the telemetry there now";
     2026-10-11: "I don't need to connect it"; 2026-10-16: "it will be on app store why would
