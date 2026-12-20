@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Winter points, per person and per team, previews</title>
+<title>Winter points, points a day per person, previews</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -12,12 +12,12 @@
 --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;border-top:4px solid var(--primary)}
-.wrap{max-width:1900px;margin:0 auto;padding:28px 16px 64px}
+.wrap{max-width:1560px;margin:0 auto;padding:28px 16px 64px}
 h1{margin:0 0 24px;font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.02em}
 .phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 20px;align-items:start}
 figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
 figcaption{font-size:15px;font-weight:700;text-align:center}
-.phone{position:relative;width:100%;max-width:360px;height:700px;border:1px solid var(--frame);border-radius:30px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(20,22,24,.09)}
+.phone{position:relative;width:100%;max-width:360px;height:720px;border:1px solid var(--frame);border-radius:30px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px rgba(20,22,24,.09)}
 .scr{padding:14px 14px 24px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;align-items:center;gap:8px}
 .top .x{width:32px;height:32px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--faint);flex-shrink:0}
@@ -27,8 +27,6 @@ figcaption{font-size:15px;font-weight:700;text-align:center}
 .seg span{flex:1;text-align:center;border-radius:999px;font-weight:600;color:var(--faint);font-size:13px;padding:10px 0}
 .seg.sm span{font-size:12px;padding:7px 0}
 .seg span.on{background:var(--text);color:var(--bg)}
-.seg.fit{display:inline-flex;align-self:flex-start}
-.seg.fit span{flex:none;padding:7px 14px}
 .card{border:1px solid var(--border);background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 16px;border-top:1px solid var(--border)}
 .row:first-child{border-top:0}
@@ -39,30 +37,34 @@ figcaption{font-size:15px;font-weight:700;text-align:center}
 .nm{flex:1;min-width:0;font-size:15px}
 .nm small{display:block;margin-top:2px;font-size:12.5px;font-weight:400}
 .pts{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-.col{width:62px;flex-shrink:0;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.col{width:64px;flex-shrink:0;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.col.w{width:84px}
 .col.b{font-weight:700}
-.head{display:flex;align-items:center;gap:10px;min-height:34px;padding:6px 16px 4px}
+.head{display:flex;align-items:flex-end;gap:10px;min-height:38px;padding:8px 16px 4px}
 .head span{flex:1}
-.head .col{font-size:11px;font-weight:600}
-.avg{display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 16px;border-top:1px solid var(--primary);border-bottom:1px solid var(--primary);color:var(--primary);font-size:13px;font-weight:700}
+.head .col{font-size:11px;font-weight:600;line-height:1.25}
+.avg{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px;border-top:1px solid var(--primary);border-bottom:1px solid var(--primary);color:var(--primary);font-weight:700}
 .avg + .row{border-top:0}
-.avg span:first-child{flex:1}
-.avg span:last-child{font-variant-numeric:tabular-nums;font-size:15px}
+.avg .nm{font-size:13px;font-weight:700}
+.avg .nm small{font-weight:600}
+.avg .pts{color:var(--primary)}
 .dim{position:absolute;inset:0;background:rgba(20,22,24,.38)}
 .sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 14px 24px;display:flex;flex-direction:column;gap:12px}
 .grab{width:38px;height:5px;border-radius:99px;background:var(--surface2);margin:0 auto 2px}
 .sh{display:flex;align-items:center;gap:10px}
 .sh b{flex:1;font-size:17px;font-weight:700}
+.sh .tot{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .sh .xx{width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--faint)}
-.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fig{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.lbl{margin:2px 2px -4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fig{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:11px 12px;box-shadow:var(--shadow)}
 .fig .k{font-size:12px;font-weight:600}
-.fig .v{margin-top:6px;font-size:26px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1}
+.fig .v{margin-top:6px;font-size:24px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1}
 .chev{color:var(--faint);flex-shrink:0}
 </style>
 <body>
 <div class="wrap">
-<h1>Winter points, per person and per team</h1>
+<h1>Winter points, points a day per person</h1>
 <div class="phones" id="phones"></div>
 </div>
 <script>
@@ -71,18 +73,18 @@ const info='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="
 const x='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const chev='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const medal=['#e0a51a','#98a3b1','#c07b3e'];
-const f=n=>n.toLocaleString('en-US');
+const f=n=>Math.round(n).toLocaleString('en-US');
 
-/* Made-up standings, the Total after two weeks. A team's points are its best 4
-   each week, as now; per person is everything its people scored, shared by all
-   of them. */
-const T={carter:['Carter','#2563eb'],okafor:['Okafor','#7c3aed'],lind:['Lindqvist','#16a34a'],brennan:['Brennan','#f59e0b']};
-const teams=[
-  {id:'carter',pts:6420,per:1402},
-  {id:'okafor',pts:6180,per:1452,you:true},
-  {id:'lind',pts:5960,per:1183},
-  {id:'brennan',pts:5740,per:1435},
-];
+/* Made-up standings on Sunday of week 2 (14 days in). A team's points stay its
+   best 4 each week. A day per person = everything the team's people scored in
+   the week (or the whole event so far) / how many people / how many days. */
+const T={carter:['Carter','#2563eb',6],okafor:['Okafor','#7c3aed',5],lind:['Lindqvist','#16a34a',6],brennan:['Brennan','#f59e0b',4]};
+/* [team points, everything its people scored] */
+const W2={carter:[3300,4320],okafor:[3180,3800,true],lind:[3020,3610],brennan:[2960,2960]};
+const TOT={carter:[6420,8412],okafor:[6180,7260,true],lind:[5960,7098],brennan:[5740,5740]};
+const day=(id,v,days)=>v[1]/T[id][2]/days;
+const list=(src,days)=>Object.entries(src).map(([id,v])=>({id,pts:v[0],day:day(id,v,days),you:!!v[2]}));
+
 const people=[
   ['Jonah Price','carter',1742],['Theo Lindqvist','lind',1698],['Maya Okafor','okafor',1655],['Sam Brennan','brennan',1590],
   ['Leo Park','okafor',1576],['Liam Carter','carter',1561],['Alex Moreno','okafor',1488,true],['Nora Haddad','brennan',1430],
@@ -91,46 +93,41 @@ const people=[
 const AVG=1358;
 
 const rk=i=>`<span class="rk" style="${i<3?'background:'+medal[i]:''}">${i+1}</span>`;
+const dot=id=>`<span class="dot" style="background:${T[id][1]}"></span>`;
 const bar=`<div class="top"><span class="x">${back}</span><b>Winter points</b><span class="i">${info}</span></div>`;
 const tabs=on=>`<div class="seg">${['Teams','People','Classes'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</div>`;
-const weeks=`<div class="seg sm">${['Week 1','Week 2','Total'].map(t=>`<span class="${t==='Total'?'on':''}">${t}</span>`).join('')}</div>`;
+const weeks=on=>`<div class="seg sm">${['Week 1','Week 2','Total'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</div>`;
 const phone=(cap,inner)=>`<figure><figcaption>${cap}</figcaption><div class="phone">${inner}</div></figure>`;
 
-/* A: per person on a second line under the team's name */
-const A=phone('A&nbsp;&nbsp;Per person under the name',`<div class="scr">${bar}${tabs('Teams')}${weeks}
-<div class="card">${teams.map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}<span class="dot" style="background:${T[t.id][1]}"></span>
-<span class="nm">${T[t.id][0]}<small>${f(t.per)} per person</small></span><span class="pts">${f(t.pts)}</span></div>`).join('')}</div></div>`);
+/* A: a day per person under the team's name; the week picker sets the period */
+const rowsA=(src,days)=>list(src,days).sort((a,b)=>b.pts-a.pts).map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}${dot(t.id)}
+<span class="nm">${T[t.id][0]}<small>${f(t.day)} a day per person</small></span><span class="pts">${f(t.pts)}</span></div>`).join('');
+const A1=phone('A&nbsp;&nbsp;Under the name, Week 2',`<div class="scr">${bar}${tabs('Teams')}${weeks('Week 2')}<div class="card">${rowsA(W2,7)}</div></div>`);
+const A2=phone('A&nbsp;&nbsp;Under the name, Total',`<div class="scr">${bar}${tabs('Teams')}${weeks('Total')}<div class="card">${rowsA(TOT,14)}</div></div>`);
 
-/* B: two columns, Points and Per person */
-const B=phone('B&nbsp;&nbsp;Two columns',`<div class="scr">${bar}${tabs('Teams')}${weeks}
-<div class="card"><div class="head"><span></span><span class="col">Points</span><span class="col">Per person</span></div>
-${teams.map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}<span class="dot" style="background:${T[t.id][1]}"></span>
-<span class="nm">${T[t.id][0]}</span><span class="col b">${f(t.pts)}</span><span class="col">${f(t.per)}</span></div>`).join('')}</div></div>`);
+/* B: two columns, Points and A day per person */
+const B=phone('B&nbsp;&nbsp;Two columns, Week 2',`<div class="scr">${bar}${tabs('Teams')}${weeks('Week 2')}
+<div class="card"><div class="head"><span></span><span class="col">Points</span><span class="col w">A day<br>per person</span></div>
+${list(W2,7).sort((a,b)=>b.pts-a.pts).map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}${dot(t.id)}<span class="nm">${T[t.id][0]}</span>
+<span class="col b">${f(t.pts)}</span><span class="col w">${f(t.day)}</span></div>`).join('')}</div></div>`);
 
-/* C: a switch, ranked by points or by per person (Per person picked) */
-const byPer=[...teams].sort((a,b)=>b.per-a.per);
-const C=phone('C&nbsp;&nbsp;Switch, ranked by either',`<div class="scr">${bar}${tabs('Teams')}${weeks}
-<div class="seg sm fit"><span>Points</span><span class="on">Per person</span></div>
-<div class="card">${byPer.map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}<span class="dot" style="background:${T[t.id][1]}"></span>
-<span class="nm">${T[t.id][0]}</span><span class="pts">${f(t.per)}</span></div>`).join('')}</div></div>`);
-
-/* D: People, the average sits in the list where it falls */
-let d='';people.forEach((p,i)=>{
-  if(i>0&&people[i-1][2]>=AVG&&p[2]<AVG)d+=`<div class="avg"><span>Average</span><span>${f(AVG)}</span></div>`;
-  d+=`<div class="row${p[3]?' you':''}">${rk(i)}<span class="dot" style="background:${T[p[1]][1]}"></span><span class="nm">${p[0]}</span><span class="pts">${f(p[2])}</span></div>`;
-});
-const D=phone('D&nbsp;&nbsp;People, the average in the list',`<div class="scr">${bar}${tabs('People')}${weeks}<div class="card">${d}</div></div>`);
-
-/* E: a team opened, both figures at the top */
+/* C: a team opened, per person a day, a week and in total */
 const ok=people.filter(p=>p[1]==='okafor');
-const E=phone('E&nbsp;&nbsp;A team, both at the top',`<div class="scr">${bar}${tabs('Teams')}${weeks}
-<div class="card">${teams.map((t,i)=>`<div class="row${t.you?' you':''}">${rk(i)}<span class="dot" style="background:${T[t.id][1]}"></span><span class="nm">${T[t.id][0]}</span><span class="pts">${f(t.pts)}</span></div>`).join('')}</div></div>
+const C=phone('C&nbsp;&nbsp;A team, per person',`<div class="scr">${bar}${tabs('Teams')}${weeks('Total')}<div class="card">${rowsA(TOT,14)}</div></div>
 <div class="dim"></div><div class="sheet"><div class="grab"></div>
-<div class="sh"><b>Okafor</b><span class="xx">${x}</span></div>
-<div class="figs"><div class="fig"><div class="k">Team points</div><div class="v">${f(6180)}</div></div><div class="fig"><div class="k">Per person</div><div class="v">${f(1452)}</div></div></div>
+<div class="sh"><b>Okafor</b><span class="tot">${f(6180)}</span><span class="xx">${x}</span></div>
+<div class="lbl">Per person</div>
+<div class="figs"><div class="fig"><div class="k">A day</div><div class="v">${f(7260/5/14)}</div></div><div class="fig"><div class="k">A week</div><div class="v">${f(7260/5/2)}</div></div><div class="fig"><div class="k">Total</div><div class="v">${f(7260/5)}</div></div></div>
 <div class="card">${ok.map(p=>`<div class="row${p[3]?' you':''}"><span class="nm">${p[0]}</span><span class="pts">${f(p[2])}</span><span class="chev">${chev}</span></div>`).join('')}</div></div>`);
 
-document.getElementById('phones').innerHTML=A+B+C+D+E;
+/* D: People, each person's points a day, and the whole event's average in the list */
+let d='';people.forEach((p,i)=>{
+  if(i>0&&people[i-1][2]>=AVG&&p[2]<AVG)d+=`<div class="avg"><span class="nm">Average<small>${f(AVG/14)} a day</small></span><span class="pts">${f(AVG)}</span></div>`;
+  d+=`<div class="row${p[3]?' you':''}">${rk(i)}${dot(p[1])}<span class="nm">${p[0]}<small>${f(p[2]/14)} a day</small></span><span class="pts">${f(p[2])}</span></div>`;
+});
+const D=phone('D&nbsp;&nbsp;People, a day and the average, Total',`<div class="scr">${bar}${tabs('People')}${weeks('Total')}<div class="card">${d}</div></div>`);
+
+document.getElementById('phones').innerHTML=A1+A2+B+C+D;
 </script>
 </body>
 </html>
